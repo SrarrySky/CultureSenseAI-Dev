@@ -1,0 +1,10 @@
+# Normalize text files to LF in repo
+* text=auto eol=lf
+
+# (Optional) Treat common binaries as binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.pdf binary
+*.zip binary
