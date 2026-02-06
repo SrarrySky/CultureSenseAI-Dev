@@ -6,6 +6,9 @@ class UserBase(BaseModel):
     """用户基础模型"""
     username: str = Field(..., description="用户名")
     email: Optional[str] = Field(None, description="邮箱")
+    enterprise_id: int = Field(..., description="企业ID")
+    is_admin: bool = Field(False, description="是否为企业管理员")
+    position: str = Field(..., description="职级")
 
 class UserCreate(UserBase):
     """用户创建模型"""
@@ -33,3 +36,5 @@ class Token(BaseModel):
 class TokenData(BaseModel):
     """令牌数据模型"""
     username: Optional[str] = Field(None, description="用户名")
+    enterprise_id: Optional[int] = Field(None, description="企业ID")
+    is_admin: Optional[bool] = Field(None, description="是否为企业管理员")

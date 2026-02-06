@@ -38,6 +38,8 @@ def get_current_user(token: str = Depends(oauth2_scheme)):
     try:
         payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
         username: str = payload.get("sub")
+        enterprise_id: int = payload.get("enterprise_id")
+        is_admin: bool = payload.get("is_admin")
         if username is None:
             raise credentials_exception
     except JWTError:
@@ -48,7 +50,11 @@ def get_current_user(token: str = Depends(oauth2_scheme)):
     if username != "admin":
         raise credentials_exception
     
-    return {"username": username}
+    return {
+        "username": username,
+        "enterprise_id": enterprise_id or 1,
+        "is_admin": is_admin or False
+    }
 
 # 获取当前活跃用户
 def get_current_active_user(current_user: dict = Depends(get_current_user)):

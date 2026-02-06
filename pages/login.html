@@ -13,119 +13,289 @@
         
         body {
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-            background-color: #f5f5f5;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
             display: flex;
             justify-content: center;
             align-items: center;
             min-height: 100vh;
+            overflow: hidden;
+        }
+        
+        /* 背景装饰 */
+        .background-decor {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+        }
+        
+        .decor-circle {
+            position: absolute;
+            border-radius: 50%;
+            opacity: 0.1;
+            animation: float 6s ease-in-out infinite;
+        }
+        
+        .decor-circle:nth-child(1) {
+            width: 300px;
+            height: 300px;
+            background: #006EFF;
+            top: -100px;
+            right: -100px;
+            animation-delay: 0s;
+        }
+        
+        .decor-circle:nth-child(2) {
+            width: 200px;
+            height: 200px;
+            background: #FF6B6B;
+            bottom: -50px;
+            left: -50px;
+            animation-delay: 2s;
+        }
+        
+        .decor-circle:nth-child(3) {
+            width: 150px;
+            height: 150px;
+            background: #4ECDC4;
+            top: 50%;
+            left: -75px;
+            animation-delay: 4s;
+        }
+        
+        @keyframes float {
+            0% {
+                transform: translateY(0px) rotate(0deg);
+            }
+            50% {
+                transform: translateY(-20px) rotate(180deg);
+            }
+            100% {
+                transform: translateY(0px) rotate(360deg);
+            }
         }
         
         .login-container {
-            background-color: white;
-            border-radius: 8px;
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
-            padding: 40px;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 16px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            padding: 48px;
             width: 100%;
-            max-width: 400px;
+            max-width: 450px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            animation: fadeIn 0.8s ease-out;
+        }
+        
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
         }
         
         .login-header {
             text-align: center;
-            margin-bottom: 30px;
-        }
-        
-        .login-header h1 {
-            color: #333;
-            font-size: 24px;
-            margin-bottom: 10px;
-        }
-        
-        .login-header p {
-            color: #666;
-            font-size: 14px;
+            margin-bottom: 36px;
         }
         
         .logo {
-            width: 80px;
-            height: 80px;
-            margin: 0 auto 20px;
+            width: 90px;
+            height: 90px;
+            margin: 0 auto 24px;
             display: block;
             border-radius: 50%;
+            box-shadow: 0 4px 12px rgba(0, 110, 255, 0.2);
+            transition: transform 0.3s ease;
+        }
+        
+        .logo:hover {
+            transform: scale(1.05);
+        }
+        
+        .login-header h1 {
+            color: #2c3e50;
+            font-size: 28px;
+            margin-bottom: 12px;
+            font-weight: 700;
+        }
+        
+        .login-header p {
+            color: #7f8c8d;
+            font-size: 14px;
+            line-height: 1.5;
+            max-width: 320px;
+            margin: 0 auto;
         }
         
         .form-group {
-            margin-bottom: 20px;
+            margin-bottom: 24px;
         }
         
         .form-group label {
             display: block;
             margin-bottom: 8px;
-            color: #333;
+            color: #34495e;
             font-size: 14px;
-            font-weight: 500;
+            font-weight: 600;
         }
         
         .form-group input {
             width: 100%;
-            padding: 12px;
-            border: 1px solid #ddd;
-            border-radius: 4px;
-            font-size: 14px;
-            transition: border-color 0.3s;
+            padding: 14px 16px;
+            border: 2px solid #e1e8ed;
+            border-radius: 10px;
+            font-size: 15px;
+            transition: all 0.3s ease;
+            background: #f9f9f9;
         }
         
         .form-group input:focus {
             outline: none;
             border-color: #006EFF;
-            box-shadow: 0 0 0 2px rgba(0, 110, 255, 0.1);
+            box-shadow: 0 0 0 3px rgba(0, 110, 255, 0.1);
+            background: white;
         }
         
         .btn {
             width: 100%;
-            padding: 12px;
-            background-color: #006EFF;
+            padding: 14px;
+            background: linear-gradient(135deg, #006EFF 0%, #0047a3 100%);
             color: white;
             border: none;
-            border-radius: 4px;
+            border-radius: 10px;
             font-size: 16px;
-            font-weight: 500;
+            font-weight: 600;
             cursor: pointer;
-            transition: background-color 0.3s;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
         }
         
         .btn:hover {
-            background-color: #0056cc;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(0, 110, 255, 0.3);
         }
         
         .btn:active {
-            background-color: #0047a3;
+            transform: translateY(0);
+        }
+        
+        .btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+            transition: left 0.5s;
+        }
+        
+        .btn:hover::before {
+            left: 100%;
         }
         
         .error-message {
             background-color: #ffebee;
             color: #c62828;
-            padding: 10px;
-            border-radius: 4px;
+            padding: 12px 16px;
+            border-radius: 8px;
             margin-bottom: 20px;
             font-size: 14px;
+            border-left: 4px solid #c62828;
+            animation: slideIn 0.3s ease;
         }
         
         .success-message {
             background-color: #e8f5e8;
             color: #2e7d32;
-            padding: 10px;
-            border-radius: 4px;
+            padding: 12px 16px;
+            border-radius: 8px;
             margin-bottom: 20px;
             font-size: 14px;
+            border-left: 4px solid #2e7d32;
+            animation: slideIn 0.3s ease;
+        }
+        
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateX(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+        
+        .brand-tagline {
+            text-align: center;
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 1px solid #f0f0f0;
+        }
+        
+        .brand-tagline p {
+            color: #95a5a6;
+            font-size: 12px;
+            line-height: 1.4;
+        }
+        
+        /* 响应式设计 */
+        @media (max-width: 768px) {
+            .login-container {
+                padding: 32px;
+                margin: 0 20px;
+            }
+            
+            .login-header h1 {
+                font-size: 24px;
+            }
+            
+            .decor-circle {
+                transform: scale(0.7);
+            }
+        }
+        
+        @media (max-width: 480px) {
+            .login-container {
+                padding: 24px;
+            }
+            
+            .login-header h1 {
+                font-size: 22px;
+            }
+            
+            .form-group input {
+                padding: 12px 14px;
+            }
+            
+            .btn {
+                padding: 12px;
+            }
         }
     </style>
 </head>
 <body>
+    <!-- 背景装饰 -->
+    <div class="background-decor">
+        <div class="decor-circle"></div>
+        <div class="decor-circle"></div>
+        <div class="decor-circle"></div>
+    </div>
+    
     <div class="login-container">
         <div class="login-header">
             <img src="/static/images/CultureSenseAI.jpg" alt="CultureSense AI Logo" class="logo">
-            <h1>Sign in to CultureSense AI</h1>
-            <p>Enterprise Console Access</p>
+            <h1>Welcome to CultureSense AI</h1>
+            <p>东南亚美妆市场的跨文化营销决策平台</p>
         </div>
         
         <div class="error-message" style="display: none;"></div>
@@ -145,6 +315,11 @@
             
             <button type="submit" class="btn">Sign In</button>
         </form>
+        
+        <div class="brand-tagline">
+            <p>实时趋势预测 • 内容合规风控 • ROI 因果推断</p>
+            <p>Global Decision Platform for Beauty Brands in Southeast Asia</p>
+        </div>
     </div>
 </body>
 </html>

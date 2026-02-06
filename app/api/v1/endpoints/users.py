@@ -18,10 +18,15 @@ def login(form_data: OAuth2PasswordRequestForm = Depends()):
             headers={"WWW-Authenticate": "Bearer"},
         )
     
-    # 创建访问令牌
+    # 创建访问令牌，包含企业相关信息
     access_token_expires = timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
     access_token = create_access_token(
-        data={"sub": form_data.username}, expires_delta=access_token_expires
+        data={
+            "sub": form_data.username,
+            "enterprise_id": 1,
+            "is_admin": True
+        }, 
+        expires_delta=access_token_expires
     )
     
     return {"access_token": access_token, "token_type": "bearer"}
@@ -35,6 +40,9 @@ def read_users_me(current_user: dict = Depends(get_current_active_user)):
         "id": 1,
         "username": current_user["username"],
         "email": "admin@example.com",
+        "enterprise_id": current_user.get("enterprise_id", 1),
+        "is_admin": current_user.get("is_admin", True),
+        "position": "企业管理员",
         "created_at": "2024-01-01T00:00:00",
         "updated_at": "2024-01-01T00:00:00"
     }
@@ -42,7 +50,18 @@ def read_users_me(current_user: dict = Depends(get_current_active_user)):
 @router.get("/users")
 def get_users():
     """获取用户列表（示例）"""
-    return {"users": []}
+    return {
+        "users": [
+            {
+                "id": 1,
+                "username": "admin",
+                "email": "admin@example.com",
+                "enterprise_id": 1,
+                "is_admin": True,
+                "position": "企业管理员"
+            }
+        ]
+    }
 
 @router.post("/users")
 def create_user():
