@@ -1,1 +1,7 @@
-.\.venv\Scripts\Activate.ps1
+& d:/Study/CultureSenseAI/CultureSenseAI-Dev/.venv/Scripts/Activate.ps1
+
+pip install -r requirements.txt
+
+pytest app/tests/ -v
+
+uvicorn app.main:app --reload
