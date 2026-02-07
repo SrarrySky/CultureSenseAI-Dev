@@ -365,7 +365,137 @@
         <button class="btn btn-primary" @click="toggleChatWindow">
           <i class="ri-customer-service-2-fill"></i> 工单服务 (Service)
         </button>
-        <div style="width: 28px; height: 28px; background: #E0EAFF; color: var(--primary-blue); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: bold;">AD</div>
+        <div style="position: relative;">
+          <div 
+            style="width: 32px; height: 32px; background: #E0EAFF; color: var(--primary-blue); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: bold; cursor: pointer; border: 2px solid transparent; transition: all 0.3s ease;"
+            @click="toggleUserMenu"
+            :class="{ 'border-blue-500': showUserMenu }"
+          >
+            AD
+          </div>
+          <div 
+            v-if="showUserMenu"
+            style="position: absolute; top: 100%; right: 0; margin-top: 8px; background: white; border-radius: 8px; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15); min-width: 180px; z-index: 1000; padding: 8px 0;"
+          >
+            <div 
+              style="padding: 10px 16px; cursor: pointer; font-size: 14px; transition: background-color 0.2s;"
+              @click="showUserProfile = true; showUserMenu = false"
+              @mouseenter="$event.target.style.backgroundColor = '#f5f5f5'"
+              @mouseleave="$event.target.style.backgroundColor = 'transparent'"
+            >
+              <i class="ri-user-line" style="margin-right: 8px; color: #666;"></i> 个人信息
+            </div>
+            <div 
+              style="padding: 10px 16px; cursor: pointer; font-size: 14px; transition: background-color 0.2s;"
+              @click="showUserMenu = false"
+              @mouseenter="$event.target.style.backgroundColor = '#f5f5f5'"
+              @mouseleave="$event.target.style.backgroundColor = 'transparent'"
+            >
+              <i class="ri-settings-line" style="margin-right: 8px; color: #666;"></i> 账号设置
+            </div>
+            <div 
+              v-if="isAdmin"
+              style="padding: 10px 16px; cursor: pointer; font-size: 14px; transition: background-color 0.2s;"
+              @click="goToAdminPage"
+              @mouseenter="$event.target.style.backgroundColor = '#f5f5f5'"
+              @mouseleave="$event.target.style.backgroundColor = 'transparent'"
+            >
+              <i class="ri-admin-line" style="margin-right: 8px; color: #666;"></i> 管理员页面
+            </div>
+            <div style="height: 1px; background: #eee; margin: 4px 0;"></div>
+            <div 
+              style="padding: 10px 16px; cursor: pointer; font-size: 14px; color: #e53e3e; transition: background-color 0.2s;"
+              @click="logout"
+              @mouseenter="$event.target.style.backgroundColor = '#fef2f2'"
+              @mouseleave="$event.target.style.backgroundColor = 'transparent'"
+            >
+              <i class="ri-logout-box-r-line" style="margin-right: 8px;"></i> 退出登录
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 个人信息弹窗 -->
+    <div 
+      v-if="showUserProfile"
+      style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0, 0, 0, 0.5); z-index: 2000; display: flex; align-items: center; justify-content: center;"
+      @click="closeUserProfile"
+    >
+      <div 
+        style="background: white; border-radius: 12px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2); width: 100%; max-width: 500px; max-height: 80vh; overflow-y: auto;"
+        @click.stop
+      >
+        <div style="padding: 24px; border-bottom: 1px solid #eee; display: flex; justify-content: space-between; align-items: center;">
+          <h3 style="margin: 0; font-size: 18px; font-weight: 600;">个人信息</h3>
+          <button 
+            style="background: none; border: none; font-size: 20px; cursor: pointer; color: #999;"
+            @click="closeUserProfile"
+          >
+            ×
+          </button>
+        </div>
+        <div style="padding: 24px;">
+          <div style="display: flex; flex-direction: column; gap: 20px;">
+            <div style="display: flex; flex-direction: column; gap: 8px;">
+              <label style="font-size: 14px; font-weight: 500; color: #333;">用户名</label>
+              <input 
+                type="text" 
+                style="padding: 10px 12px; border: 1px solid #ddd; border-radius: 6px; font-size: 14px;"
+                value="admin"
+                disabled
+              >
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 8px;">
+              <label style="font-size: 14px; font-weight: 500; color: #333;">邮箱</label>
+              <input 
+                type="email" 
+                style="padding: 10px 12px; border: 1px solid #ddd; border-radius: 6px; font-size: 14px;"
+                value="admin@example.com"
+              >
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 8px;">
+              <label style="font-size: 14px; font-weight: 500; color: #333;">所属企业</label>
+              <input 
+                type="text" 
+                style="padding: 10px 12px; border: 1px solid #ddd; border-radius: 6px; font-size: 14px;"
+                value="示例企业"
+                disabled
+              >
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 8px;">
+              <label style="font-size: 14px; font-weight: 500; color: #333;">职级</label>
+              <input 
+                type="text" 
+                style="padding: 10px 12px; border: 1px solid #ddd; border-radius: 6px; font-size: 14px;"
+                value="企业管理员"
+                disabled
+              >
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 8px;">
+              <label style="font-size: 14px; font-weight: 500; color: #333;">密码</label>
+              <input 
+                type="password" 
+                style="padding: 10px 12px; border: 1px solid #ddd; border-radius: 6px; font-size: 14px;"
+                placeholder="输入新密码"
+              >
+            </div>
+          </div>
+        </div>
+        <div style="padding: 16px 24px; border-top: 1px solid #eee; display: flex; justify-content: flex-end; gap: 12px;">
+          <button 
+            style="padding: 8px 16px; border: 1px solid #ddd; border-radius: 6px; font-size: 14px; background: white; cursor: pointer;"
+            @click="closeUserProfile"
+          >
+            取消
+          </button>
+          <button 
+            style="padding: 8px 16px; border: 1px solid #006EFF; border-radius: 6px; font-size: 14px; background: #006EFF; color: white; cursor: pointer;"
+            @click="closeUserProfile"
+          >
+            保存
+          </button>
+        </div>
       </div>
     </div>
 
@@ -1076,6 +1206,9 @@
       setup() {
         const currentView = ref('advisor');
         const showChatWindow = ref(false);
+        const showUserMenu = ref(false);
+        const showUserProfile = ref(false);
+        const isAdmin = ref(false);
         const fileInput = ref(null);
         const hasRiskResult = ref(false);
 
@@ -1306,6 +1439,24 @@
         const simulateConfig = (platform) => alert(`正在打开 [${platform}] 的 API 配置面板...`);
         const saveEndpoint = () => alert('Backend Endpoint Saved successfully!');
 
+        const toggleUserMenu = () => {
+          showUserMenu.value = !showUserMenu.value;
+        };
+
+        const logout = () => {
+          if (confirm('确定要退出登录吗？')) {
+            window.location.href = '/logout';
+          }
+        };
+
+        const closeUserProfile = () => {
+          showUserProfile.value = false;
+        };
+
+        const goToAdminPage = () => {
+          window.location.href = '/admin';
+        };
+
         // =========================
         // ✅ 关键增强：Markdown 预处理 + 安全净化
         // =========================
@@ -1432,6 +1583,9 @@
         onMounted(() => {
           initCharts();
           window.addEventListener('resize', () => { for (let k in charts) charts[k].resize(); });
+          
+          // 使用服务器端注入的is_admin信息
+          isAdmin.value = window.isAdmin || false;
         });
 
         return {
@@ -1443,6 +1597,10 @@
           chatInput, chatHistory, sendChatMessage,
           regenerateData, simulateDoc, simulateExport, simulateConfig, saveEndpoint,
           hasRiskResult,
+
+          // User menu
+          showUserMenu, toggleUserMenu, logout,
+          showUserProfile, closeUserProfile, goToAdminPage, isAdmin,
 
           // Risk
           riskReport, riskBadgeClass, riskBadgeText,
