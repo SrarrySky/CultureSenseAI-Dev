@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>企业管理 | CultureSense AI</title>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/remixicon@3.6.0/fonts/remixicon.css">
+    <script src="https://cdn.jsdelivr.net/npm/vue@3.3.4/dist/vue.global.prod.js"></script>
     <style>
         * {
             margin: 0;
@@ -406,6 +407,58 @@
             color: var(--text-primary);
         }
         
+        /* 表单样式 */
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        .form-label {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--text-primary);
+        }
+        
+        .form-input {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            font-size: 14px;
+            color: var(--text-primary);
+            transition: all 0.3s ease;
+        }
+        
+        .form-input:focus {
+            outline: none;
+            border-color: var(--primary-blue);
+            box-shadow: 0 0 0 3px rgba(0, 110, 255, 0.1);
+        }
+        
+        .form-select {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            font-size: 14px;
+            color: var(--text-primary);
+            transition: all 0.3s ease;
+            background-color: var(--bg-white);
+        }
+        
+        .form-select:focus {
+            outline: none;
+            border-color: var(--primary-blue);
+            box-shadow: 0 0 0 3px rgba(0, 110, 255, 0.1);
+        }
+        
+        .form-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 16px;
+        }
+        
         /* 响应式设计 */
         @media (max-width: 768px) {
             .sidebar {
@@ -453,7 +506,7 @@
     </style>
 </head>
 <body>
-    <div class="container">
+    <div id="app" class="container">
         <!-- 侧边栏 -->
         <div class="sidebar">
             <div class="brand">
@@ -464,34 +517,34 @@
             <div class="menu">
                 <div class="menu-category">管理中心</div>
                 
-                <div class="menu-item active">
+                <div class="menu-item" :class="{active: currentView === 'dashboard'}" @click="switchView('dashboard')">
                     <i class="ri-dashboard-line"></i>
                     <span>企业概览</span>
                 </div>
                 
-                <div class="menu-item">
+                <div class="menu-item" :class="{active: currentView === 'user_management'}" @click="switchView('user_management')">
                     <i class="ri-user-line"></i>
                     <span>用户管理</span>
                 </div>
                 
-                <div class="menu-item">
+                <div class="menu-item" :class="{active: currentView === 'enterprise_settings'}" @click="switchView('enterprise_settings')">
                     <i class="ri-settings-line"></i>
                     <span>企业设置</span>
                 </div>
                 
                 <div class="menu-category">系统</div>
                 
-                <div class="menu-item">
+                <div class="menu-item" :class="{active: currentView === 'security_settings'}" @click="switchView('security_settings')">
                     <i class="ri-shield-check-line"></i>
                     <span>安全设置</span>
                 </div>
                 
-                <div class="menu-item">
+                <div class="menu-item" :class="{active: currentView === 'notification_management'}" @click="switchView('notification_management')">
                     <i class="ri-notification-line"></i>
                     <span>通知管理</span>
                 </div>
                 
-                <div class="menu-item">
+                <div class="menu-item" :class="{active: currentView === 'system_logs'}" @click="switchView('system_logs')">
                     <i class="ri-bar-chart-line"></i>
                     <span>系统日志</span>
                 </div>
@@ -517,7 +570,7 @@
                         <span>导出数据</span>
                     </button>
                     
-                    <button class="btn btn-primary">
+                    <button class="btn btn-primary" v-if="currentView === 'user_management'">
                         <i class="ri-user-add-line"></i>
                         <span>添加用户</span>
                     </button>
@@ -532,175 +585,539 @@
             
             <!-- 内容区 -->
             <div class="content">
-                <!-- 页面标题 -->
-                <div class="page-title">
-                    <h1>企业概览</h1>
-                    <p>查看您企业的详细信息和用户统计数据</p>
+                <!-- 企业概览页面 -->
+                <div v-show="currentView === 'dashboard'">
+                    <div class="page-title">
+                        <h1>企业概览</h1>
+                        <p>查看您企业的详细信息和用户统计数据</p>
+                    </div>
+                    
+                    <!-- 企业信息卡片 -->
+                    <div class="enterprise-card">
+                        <h2>企业信息</h2>
+                        <div class="enterprise-info-grid">
+                            <div class="enterprise-info-item">
+                                <div class="enterprise-info-label">企业名称</div>
+                                <div class="enterprise-info-value">{{ enterprise.name }}</div>
+                            </div>
+                            <div class="enterprise-info-item">
+                                <div class="enterprise-info-label">企业ID</div>
+                                <div class="enterprise-info-value">ENT-{{ enterprise.id }}</div>
+                            </div>
+                            <div class="enterprise-info-item">
+                                <div class="enterprise-info-label">创建时间</div>
+                                <div class="enterprise-info-value">{{ formatDate(enterprise.created_at) }}</div>
+                            </div>
+                            <div class="enterprise-info-item">
+                                <div class="enterprise-info-label">到期时间</div>
+                                <div class="enterprise-info-value">{{ formatDate(enterprise.expiry_date) }}</div>
+                            </div>
+                            <div class="enterprise-info-item">
+                                <div class="enterprise-info-label">套餐类型</div>
+                                <div class="enterprise-info-value">{{ enterprise.package_type }}</div>
+                            </div>
+                            <div class="enterprise-info-item">
+                                <div class="enterprise-info-label">状态</div>
+                                <div class="enterprise-info-value">{{ enterprise.status }}</div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- 统计卡片 -->
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <div class="stat-card-header">
+                                <div class="stat-card-title">总用户数</div>
+                                <div class="stat-card-icon users">
+                                    <i class="ri-user-group-line"></i>
+                                </div>
+                            </div>
+                            <div class="stat-card-value">{{ stats.totalUsers }}</div>
+                            <div class="stat-card-desc">企业内注册用户总数</div>
+                        </div>
+                        
+                        <div class="stat-card">
+                            <div class="stat-card-header">
+                                <div class="stat-card-title">活跃用户</div>
+                                <div class="stat-card-icon active">
+                                    <i class="ri-user-smile-line"></i>
+                                </div>
+                            </div>
+                            <div class="stat-card-value">{{ stats.activeUsers }}</div>
+                            <div class="stat-card-desc">最近30天内活跃的用户</div>
+                        </div>
+                        
+                        <div class="stat-card">
+                            <div class="stat-card-header">
+                                <div class="stat-card-title">管理员</div>
+                                <div class="stat-card-icon enterprise">
+                                    <i class="ri-admin-line"></i>
+                                </div>
+                            </div>
+                            <div class="stat-card-value">{{ stats.adminCount }}</div>
+                            <div class="stat-card-desc">企业管理员数量</div>
+                        </div>
+                        
+                        <div class="stat-card">
+                            <div class="stat-card-header">
+                                <div class="stat-card-title">非活跃用户</div>
+                                <div class="stat-card-icon inactive">
+                                    <i class="ri-user-follow-line"></i>
+                                </div>
+                            </div>
+                            <div class="stat-card-value">{{ stats.inactiveUsers }}</div>
+                            <div class="stat-card-desc">30天内未活跃的用户</div>
+                        </div>
+                    </div>
+                    
+                    <!-- 用户列表 -->
+                    <div class="table-container">
+                        <div class="table-header">
+                            <div class="table-title">用户列表</div>
+                            <div class="table-actions">
+                                <button class="btn">
+                                    <i class="ri-filter-line"></i>
+                                    <span>筛选</span>
+                                </button>
+                                <button class="btn">
+                                    <i class="ri-search-line"></i>
+                                    <span>搜索</span>
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>用户ID</th>
+                                    <th>用户名</th>
+                                    <th>邮箱</th>
+                                    <th>职级</th>
+                                    <th>角色</th>
+                                    <th>状态</th>
+                                    <th>创建时间</th>
+                                    <th>最后登录</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr v-for="user in users" :key="user.id">
+                                    <td>USR-{{ user.id }}</td>
+                                    <td>{{ user.username }}</td>
+                                    <td>{{ user.email }}</td>
+                                    <td>{{ user.position }}</td>
+                                    <td><span class="status-badge admin" v-if="user.is_admin">管理员</span><span class="status-badge" v-else>普通用户</span></td>
+                                    <td><span class="status-badge active">活跃</span></td>
+                                    <td>{{ formatDate(user.created_at) }}</td>
+                                    <td>2026-02-07</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
                 
-                <!-- 企业信息卡片 -->
-                <div class="enterprise-card">
-                    <h2>企业信息</h2>
-                    <div class="enterprise-info-grid">
-                        <div class="enterprise-info-item">
-                            <div class="enterprise-info-label">企业名称</div>
-                            <div class="enterprise-info-value">示例企业</div>
+                <!-- 用户管理页面 -->
+                <div v-show="currentView === 'user_management'">
+                    <div class="page-title">
+                        <h1>用户管理</h1>
+                        <p>管理企业内的所有用户，包括添加、编辑和删除用户</p>
+                    </div>
+                    
+                    <div class="table-container">
+                        <div class="table-header">
+                            <div class="table-title">用户列表</div>
+                            <div class="table-actions">
+                                <button class="btn">
+                                    <i class="ri-filter-line"></i>
+                                    <span>筛选</span>
+                                </button>
+                                <button class="btn">
+                                    <i class="ri-search-line"></i>
+                                    <span>搜索</span>
+                                </button>
+                            </div>
                         </div>
-                        <div class="enterprise-info-item">
-                            <div class="enterprise-info-label">企业ID</div>
-                            <div class="enterprise-info-value">ENT-001</div>
-                        </div>
-                        <div class="enterprise-info-item">
-                            <div class="enterprise-info-label">创建时间</div>
-                            <div class="enterprise-info-value">2024-01-01</div>
-                        </div>
-                        <div class="enterprise-info-item">
-                            <div class="enterprise-info-label">到期时间</div>
-                            <div class="enterprise-info-value">2025-01-01</div>
-                        </div>
-                        <div class="enterprise-info-item">
-                            <div class="enterprise-info-label">套餐类型</div>
-                            <div class="enterprise-info-value">企业版</div>
-                        </div>
-                        <div class="enterprise-info-item">
-                            <div class="enterprise-info-label">状态</div>
-                            <div class="enterprise-info-value">活跃</div>
-                        </div>
+                        
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>用户ID</th>
+                                    <th>用户名</th>
+                                    <th>邮箱</th>
+                                    <th>职级</th>
+                                    <th>角色</th>
+                                    <th>状态</th>
+                                    <th>创建时间</th>
+                                    <th>操作</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr v-for="user in users" :key="user.id">
+                                    <td>USR-{{ user.id }}</td>
+                                    <td>{{ user.username }}</td>
+                                    <td>{{ user.email }}</td>
+                                    <td>{{ user.position }}</td>
+                                    <td><span class="status-badge admin" v-if="user.is_admin">管理员</span><span class="status-badge" v-else>普通用户</span></td>
+                                    <td><span class="status-badge active">活跃</span></td>
+                                    <td>{{ formatDate(user.created_at) }}</td>
+                                    <td>
+                                        <button class="btn btn-text">编辑</button>
+                                        <button class="btn btn-text">删除</button>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
                     </div>
                 </div>
                 
-                <!-- 统计卡片 -->
-                <div class="stats-grid">
-                    <div class="stat-card">
-                        <div class="stat-card-header">
-                            <div class="stat-card-title">总用户数</div>
-                            <div class="stat-card-icon users">
-                                <i class="ri-user-group-line"></i>
-                            </div>
-                        </div>
-                        <div class="stat-card-value">25</div>
-                        <div class="stat-card-desc">企业内注册用户总数</div>
+                <!-- 企业设置页面 -->
+                <div v-show="currentView === 'enterprise_settings'">
+                    <div class="page-title">
+                        <h1>企业设置</h1>
+                        <p>配置和管理企业信息、套餐和权限</p>
                     </div>
                     
-                    <div class="stat-card">
-                        <div class="stat-card-header">
-                            <div class="stat-card-title">活跃用户</div>
-                            <div class="stat-card-icon active">
-                                <i class="ri-user-smile-line"></i>
+                    <div class="enterprise-card">
+                        <h2>基本信息</h2>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label class="form-label">企业名称</label>
+                                <input type="text" class="form-input" v-model="enterprise.name">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">所属行业</label>
+                                <input type="text" class="form-input" v-model="enterprise.industry">
                             </div>
                         </div>
-                        <div class="stat-card-value">18</div>
-                        <div class="stat-card-desc">最近30天内活跃的用户</div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label class="form-label">企业规模</label>
+                                <select class="form-select" v-model="enterprise.scale">
+                                    <option value="1-50">1-50人</option>
+                                    <option value="51-200">51-200人</option>
+                                    <option value="201-500">201-500人</option>
+                                    <option value="500+">500人以上</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">套餐类型</label>
+                                <select class="form-select" v-model="enterprise.package_type">
+                                    <option value="基础版">基础版</option>
+                                    <option value="企业版">企业版</option>
+                                    <option value="旗舰版">旗舰版</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">企业描述</label>
+                            <textarea class="form-input" rows="4" v-model="enterprise.description"></textarea>
+                        </div>
                     </div>
                     
-                    <div class="stat-card">
-                        <div class="stat-card-header">
-                            <div class="stat-card-title">管理员</div>
-                            <div class="stat-card-icon enterprise">
-                                <i class="ri-admin-line"></i>
+                    <div class="enterprise-card">
+                        <h2>联系信息</h2>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label class="form-label">联系人</label>
+                                <input type="text" class="form-input" v-model="enterprise.contact_person">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">联系电话</label>
+                                <input type="text" class="form-input" v-model="enterprise.contact_phone">
                             </div>
                         </div>
-                        <div class="stat-card-value">3</div>
-                        <div class="stat-card-desc">企业管理员数量</div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label class="form-label">企业邮箱</label>
+                                <input type="email" class="form-input" v-model="enterprise.contact_email">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">企业网站</label>
+                                <input type="text" class="form-input" v-model="enterprise.website">
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">企业地址</label>
+                            <input type="text" class="form-input" v-model="enterprise.address">
+                        </div>
                     </div>
                     
-                    <div class="stat-card">
-                        <div class="stat-card-header">
-                            <div class="stat-card-title">非活跃用户</div>
-                            <div class="stat-card-icon inactive">
-                                <i class="ri-user-follow-line"></i>
+                    <div class="enterprise-card">
+                        <h2>账户设置</h2>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label class="form-label">到期时间</label>
+                                <input type="date" class="form-input" v-model="enterprise.expiry_date">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">状态</label>
+                                <select class="form-select" v-model="enterprise.status">
+                                    <option value="active">活跃</option>
+                                    <option value="inactive">非活跃</option>
+                                    <option value="suspended">已暂停</option>
+                                </select>
                             </div>
                         </div>
-                        <div class="stat-card-value">7</div>
-                        <div class="stat-card-desc">30天内未活跃的用户</div>
+                        <button class="btn btn-primary">保存设置</button>
                     </div>
                 </div>
                 
-                <!-- 用户列表 -->
-                <div class="table-container">
-                    <div class="table-header">
-                        <div class="table-title">用户列表</div>
-                        <div class="table-actions">
-                            <button class="btn">
-                                <i class="ri-filter-line"></i>
-                                <span>筛选</span>
-                            </button>
-                            <button class="btn">
-                                <i class="ri-search-line"></i>
-                                <span>搜索</span>
-                            </button>
-                        </div>
+                <!-- 安全设置页面 -->
+                <div v-show="currentView === 'security_settings'">
+                    <div class="page-title">
+                        <h1>安全设置</h1>
+                        <p>配置企业安全策略和访问控制</p>
                     </div>
                     
-                    <table>
-                        <thead>
-                            <tr>
-                                <th>用户ID</th>
-                                <th>用户名</th>
-                                <th>邮箱</th>
-                                <th>职级</th>
-                                <th>角色</th>
-                                <th>状态</th>
-                                <th>创建时间</th>
-                                <th>最后登录</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr>
-                                <td>USR-001</td>
-                                <td>admin</td>
-                                <td>admin@example.com</td>
-                                <td>企业管理员</td>
-                                <td><span class="status-badge admin">管理员</span></td>
-                                <td><span class="status-badge active">活跃</span></td>
-                                <td>2024-01-01</td>
-                                <td>2026-02-07</td>
-                            </tr>
-                            <tr>
-                                <td>USR-002</td>
-                                <td>user1</td>
-                                <td>user1@example.com</td>
-                                <td>市场经理</td>
-                                <td><span class="status-badge">普通用户</span></td>
-                                <td><span class="status-badge active">活跃</span></td>
-                                <td>2024-01-02</td>
-                                <td>2026-02-06</td>
-                            </tr>
-                            <tr>
-                                <td>USR-003</td>
-                                <td>user2</td>
-                                <td>user2@example.com</td>
-                                <td>产品经理</td>
-                                <td><span class="status-badge">普通用户</span></td>
-                                <td><span class="status-badge active">活跃</span></td>
-                                <td>2024-01-03</td>
-                                <td>2026-02-05</td>
-                            </tr>
-                            <tr>
-                                <td>USR-004</td>
-                                <td>user3</td>
-                                <td>user3@example.com</td>
-                                <td>数据分析师</td>
-                                <td><span class="status-badge">普通用户</span></td>
-                                <td><span class="status-badge inactive">非活跃</span></td>
-                                <td>2024-01-04</td>
-                                <td>2026-01-01</td>
-                            </tr>
-                            <tr>
-                                <td>USR-005</td>
-                                <td>user4</td>
-                                <td>user4@example.com</td>
-                                <td>运营专员</td>
-                                <td><span class="status-badge">普通用户</span></td>
-                                <td><span class="status-badge active">活跃</span></td>
-                                <td>2024-01-05</td>
-                                <td>2026-02-04</td>
-                            </tr>
-                        </tbody>
-                    </table>
+                    <div class="enterprise-card">
+                        <h2>密码策略</h2>
+                        <div class="form-group">
+                            <label class="form-label">最小密码长度</label>
+                            <input type="number" class="form-input" value="8">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">密码复杂度要求</label>
+                            <div>
+                                <input type="checkbox" id="uppercase"> <label for="uppercase">包含大写字母</label><br>
+                                <input type="checkbox" id="lowercase"> <label for="lowercase">包含小写字母</label><br>
+                                <input type="checkbox" id="numbers"> <label for="numbers">包含数字</label><br>
+                                <input type="checkbox" id="special"> <label for="special">包含特殊字符</label>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">密码过期天数</label>
+                            <input type="number" class="form-input" value="90">
+                        </div>
+                        <button class="btn btn-primary">保存设置</button>
+                    </div>
+                    
+                    <div class="enterprise-card">
+                        <h2>访问控制</h2>
+                        <div class="form-group">
+                            <label class="form-label">IP白名单</label>
+                            <textarea class="form-input" rows="4" placeholder="每行一个IP地址或IP段"></textarea>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">登录失败锁定阈值</label>
+                            <input type="number" class="form-input" value="5">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">账户锁定时间（分钟）</label>
+                            <input type="number" class="form-input" value="30">
+                        </div>
+                        <button class="btn btn-primary">保存设置</button>
+                    </div>
+                </div>
+                
+                <!-- 通知管理页面 -->
+                <div v-show="currentView === 'notification_management'">
+                    <div class="page-title">
+                        <h1>通知管理</h1>
+                        <p>配置企业通知和消息推送</p>
+                    </div>
+                    
+                    <div class="enterprise-card">
+                        <h2>邮件通知</h2>
+                        <div class="form-group">
+                            <label class="form-label">SMTP服务器</label>
+                            <input type="text" class="form-input" placeholder="smtp.example.com">
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label class="form-label">SMTP端口</label>
+                                <input type="number" class="form-input" value="587">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">用户名</label>
+                                <input type="text" class="form-input" placeholder="username">
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">密码</label>
+                            <input type="password" class="form-input" placeholder="password">
+                        </div>
+                        <button class="btn btn-primary">保存设置</button>
+                    </div>
+                    
+                    <div class="enterprise-card">
+                        <h2>通知类型</h2>
+                        <div>
+                            <input type="checkbox" id="user_login" checked> <label for="user_login">用户登录通知</label><br>
+                            <input type="checkbox" id="user_created" checked> <label for="user_created">用户创建通知</label><br>
+                            <input type="checkbox" id="password_changed" checked> <label for="password_changed">密码修改通知</label><br>
+                            <input type="checkbox" id="system_alert" checked> <label for="system_alert">系统警报</label>
+                        </div>
+                        <button class="btn btn-primary" style="margin-top: 16px;">保存设置</button>
+                    </div>
+                </div>
+                
+                <!-- 系统日志页面 -->
+                <div v-show="currentView === 'system_logs'">
+                    <div class="page-title">
+                        <h1>系统日志</h1>
+                        <p>查看系统操作日志和审计记录</p>
+                    </div>
+                    
+                    <div class="table-container">
+                        <div class="table-header">
+                            <div class="table-title">操作日志</div>
+                            <div class="table-actions">
+                                <button class="btn">
+                                    <i class="ri-filter-line"></i>
+                                    <span>筛选</span>
+                                </button>
+                                <button class="btn">
+                                    <i class="ri-download-line"></i>
+                                    <span>导出</span>
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>时间</th>
+                                    <th>操作人</th>
+                                    <th>操作类型</th>
+                                    <th>详细信息</th>
+                                    <th>IP地址</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>2026-02-08 10:30:15</td>
+                                    <td>admin</td>
+                                    <td>用户登录</td>
+                                    <td>用户admin成功登录系统</td>
+                                    <td>192.168.1.100</td>
+                                </tr>
+                                <tr>
+                                    <td>2026-02-08 10:25:30</td>
+                                    <td>admin</td>
+                                    <td>修改设置</td>
+                                    <td>修改企业设置</td>
+                                    <td>192.168.1.100</td>
+                                </tr>
+                                <tr>
+                                    <td>2026-02-08 10:20:45</td>
+                                    <td>admin</td>
+                                    <td>创建用户</td>
+                                    <td>创建用户user1</td>
+                                    <td>192.168.1.100</td>
+                                </tr>
+                                <tr>
+                                    <td>2026-02-08 10:15:20</td>
+                                    <td>admin</td>
+                                    <td>用户登录</td>
+                                    <td>用户admin成功登录系统</td>
+                                    <td>192.168.1.100</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
             </div>
         </div>
     </div>
+    
+    <script>
+        const { createApp, ref, onMounted } = Vue;
+        
+        createApp({
+            setup() {
+                const currentView = ref('dashboard');
+                const pageTitles = {
+                    dashboard: '企业概览',
+                    user_management: '用户管理',
+                    enterprise_settings: '企业设置',
+                    security_settings: '安全设置',
+                    notification_management: '通知管理',
+                    system_logs: '系统日志'
+                };
+                
+                const enterprise = ref({
+                    id: 1,
+                    name: '',
+                    description: '',
+                    industry: '',
+                    scale: '',
+                    status: '',
+                    address: '',
+                    contact_person: '',
+                    contact_phone: '',
+                    contact_email: '',
+                    website: '',
+                    package_type: '',
+                    expiry_date: '',
+                    created_at: '',
+                    updated_at: ''
+                });
+                
+                const stats = ref({
+                    totalUsers: 0,
+                    activeUsers: 0,
+                    adminCount: 0,
+                    inactiveUsers: 0
+                });
+                
+                const users = ref([]);
+                
+                const switchView = (view) => {
+                    currentView.value = view;
+                };
+                
+                const formatDate = (dateStr) => {
+                    if (!dateStr) return '-';
+                    const date = new Date(dateStr);
+                    return date.toISOString().split('T')[0];
+                };
+                
+                const loadEnterpriseData = async () => {
+                    try {
+                        const response = await fetch('/api/enterprise');
+                        const data = await response.json();
+                        enterprise.value = data;
+                    } catch (error) {
+                        console.error('Failed to load enterprise data:', error);
+                    }
+                };
+                
+                const loadUsersData = async () => {
+                    try {
+                        const response = await fetch('/api/users');
+                        const data = await response.json();
+                        users.value = data;
+                    } catch (error) {
+                        console.error('Failed to load users data:', error);
+                    }
+                };
+                
+                const loadStatsData = async () => {
+                    try {
+                        const response = await fetch('/api/stats');
+                        const data = await response.json();
+                        stats.value = data;
+                    } catch (error) {
+                        console.error('Failed to load stats data:', error);
+                    }
+                };
+                
+                onMounted(() => {
+                    loadEnterpriseData();
+                    loadUsersData();
+                    loadStatsData();
+                });
+                
+                return {
+                    currentView,
+                    pageTitles,
+                    enterprise,
+                    stats,
+                    users,
+                    switchView,
+                    formatDate
+                };
+            }
+        }).mount('#app');
+    </script>
 </body>
 </html>

@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>API Test Results</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        h1 {
+            color: #333;
+            border-bottom: 2px solid #006EFF;
+            padding-bottom: 10px;
+        }
+        .api-section {
+            background-color: white;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .api-section h2 {
+            color: #006EFF;
+            margin-top: 0;
+        }
+        pre {
+            background-color: #f8f8f8;
+            padding: 15px;
+            border-radius: 4px;
+            overflow-x: auto;
+            border-left: 4px solid #006EFF;
+        }
+        .success {
+            color: #00A854;
+            font-weight: bold;
+            padding: 10px;
+            background-color: #e8f5e9;
+            border-radius: 4px;
+            text-align: center;
+        }
+        .error {
+            color: #E02020;
+            font-weight: bold;
+            padding: 10px;
+            background-color: #ffebee;
+            border-radius: 4px;
+            text-align: center;
+        }
+        .nav-links {
+            margin-bottom: 20px;
+        }
+        .nav-links a {
+            display: inline-block;
+            padding: 10px 20px;
+            margin-right: 10px;
+            background-color: #006EFF;
+            color: white;
+            text-decoration: none;
+            border-radius: 4px;
+        }
+        .nav-links a:hover {
+            background-color: #0056cc;
+        }
+    </style>
+</head>
+<body>
+    <h1>API Test Results</h1>
+    
+    <div class="nav-links">
+        <a href="/">返回主页</a>
+        <a href="/admin">管理员页面</a>
+    </div>
+    
+    <div class="api-section">
+        <h2>Enterprise API (/api/enterprise)</h2>
+        <pre>{{ enterprise_data }}</pre>
+    </div>
+    
+    <div class="api-section">
+        <h2>Users API (/api/users)</h2>
+        <pre>{{ users_data }}</pre>
+    </div>
+    
+    <div class="api-section">
+        <h2>Stats API (/api/stats)</h2>
+        <pre>{{ stats_data }}</pre>
+    </div>
+    
+    {% if error %}
+        <div class="error">Error: {{ error }}</div>
+    {% else %}
+        <div class="success">All APIs working correctly!</div>
+    {% endif %}
+</body>
+</html>
