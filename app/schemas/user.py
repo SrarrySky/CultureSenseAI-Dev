@@ -19,6 +19,15 @@ class UserLogin(BaseModel):
     username: str = Field(..., description="用户名")
     password: str = Field(..., description="密码")
 
+class UserUpdate(BaseModel):
+    """用户更新模型"""
+    username: Optional[str] = Field(None, description="用户名")
+    email: Optional[str] = Field(None, description="邮箱")
+    password: Optional[str] = Field(None, description="密码")
+    enterprise_id: Optional[int] = Field(None, description="企业ID")
+    is_admin: Optional[bool] = Field(None, description="是否为企业管理员")
+    position: Optional[str] = Field(None, description="职级")
+
 class UserResponse(UserBase):
     """用户响应模型"""
     id: int = Field(..., description="用户ID")

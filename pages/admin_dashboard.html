@@ -1,0 +1,1058 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>平台管理后台 | CultureSense AI</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+            background: #f5f7fa;
+            color: #333;
+        }
+
+        .container {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        .sidebar {
+            width: 250px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px 0;
+            position: fixed;
+            height: 100vh;
+            overflow-y: auto;
+        }
+
+        .sidebar-header {
+            padding: 0 20px 20px;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            margin-bottom: 20px;
+        }
+
+        .sidebar-header h2 {
+            font-size: 20px;
+            font-weight: 600;
+        }
+
+        .nav-item {
+            padding: 12px 20px;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .nav-item:hover {
+            background: rgba(255,255,255,0.1);
+        }
+
+        .nav-item.active {
+            background: rgba(255,255,255,0.2);
+            border-left: 3px solid white;
+        }
+
+        .main-content {
+            flex: 1;
+            margin-left: 250px;
+            padding: 30px;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 28px;
+            font-weight: 600;
+            color: #2c3e50;
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .user-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 600;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-danger {
+            background: #e74c3c;
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #c0392b;
+        }
+
+        .btn-success {
+            background: #27ae60;
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #229954;
+        }
+
+        .btn-secondary {
+            background: #95a5a6;
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: #7f8c8d;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            transition: all 0.3s;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 4px 16px rgba(0,0,0,0.12);
+        }
+
+        .stat-card h3 {
+            font-size: 14px;
+            color: #7f8c8d;
+            margin-bottom: 10px;
+        }
+
+        .stat-card .value {
+            font-size: 32px;
+            font-weight: 700;
+            color: #2c3e50;
+        }
+
+        .stat-card.users .value { color: #3498db; }
+        .stat-card.enterprises .value { color: #9b59b6; }
+        .stat-card.admins .value { color: #e74c3c; }
+        .stat-card.active .value { color: #27ae60; }
+
+        .content-section {
+            display: none;
+        }
+
+        .content-section.active {
+            display: block;
+        }
+
+        .card {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            padding: 25px;
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .card-header h2 {
+            font-size: 20px;
+            font-weight: 600;
+            color: #2c3e50;
+        }
+
+        .table-container {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            padding: 15px;
+            text-align: left;
+            border-bottom: 1px solid #ecf0f1;
+        }
+
+        th {
+            background: #f8f9fa;
+            font-weight: 600;
+            color: #2c3e50;
+        }
+
+        tr:hover {
+            background: #f8f9fa;
+        }
+
+        .badge {
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+
+        .badge-success {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .badge-danger {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .badge-warning {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .badge-info {
+            background: #d1ecf1;
+            color: #0c5460;
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 8px;
+        }
+
+        .btn-sm {
+            padding: 6px 12px;
+            font-size: 12px;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            width: 90%;
+            max-width: 600px;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .modal-header h3 {
+            font-size: 20px;
+            font-weight: 600;
+            color: #2c3e50;
+        }
+
+        .close-btn {
+            background: none;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+            color: #7f8c8d;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: #2c3e50;
+        }
+
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 10px 15px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .form-group textarea {
+            resize: vertical;
+            min-height: 80px;
+        }
+
+        .modal-footer {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #7f8c8d;
+        }
+
+        .error-message {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 15px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+        }
+
+        .success-message {
+            background: #d4edda;
+            color: #155724;
+            padding: 15px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+        }
+
+        .search-box {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .search-box input {
+            flex: 1;
+            padding: 10px 15px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 14px;
+        }
+
+        .search-box input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        @media (max-width: 768px) {
+            .sidebar {
+                width: 200px;
+            }
+
+            .main-content {
+                margin-left: 200px;
+                padding: 20px;
+            }
+
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="sidebar">
+            <div class="sidebar-header">
+                <h2>🎯 管理后台</h2>
+            </div>
+            <div class="nav-item active" data-section="dashboard">
+                <span>📊</span> 数据统计
+            </div>
+            <div class="nav-item" data-section="users">
+                <span>👥</span> 用户管理
+            </div>
+            <div class="nav-item" data-section="enterprises">
+                <span>🏢</span> 企业管理
+            </div>
+            <div class="nav-item" onclick="window.location.href='/'">
+                <span>🏠</span> 返回首页
+            </div>
+            <div class="nav-item" onclick="window.location.href='/logout'">
+                <span>🚪</span> 退出登录
+            </div>
+        </div>
+
+        <div class="main-content">
+            <div class="header">
+                <h1>平台管理后台</h1>
+                <div class="user-info">
+                    <span id="username">管理员</span>
+                    <div class="user-avatar" id="userAvatar">A</div>
+                </div>
+            </div>
+
+            <div id="message"></div>
+
+            <div class="content-section active" id="dashboard">
+                <div class="stats-grid">
+                    <div class="stat-card users">
+                        <h3>总用户数</h3>
+                        <div class="value" id="totalUsers">0</div>
+                    </div>
+                    <div class="stat-card enterprises">
+                        <h3>总企业数</h3>
+                        <div class="value" id="totalEnterprises">0</div>
+                    </div>
+                    <div class="stat-card admins">
+                        <h3>管理员数</h3>
+                        <div class="value" id="adminCount">0</div>
+                    </div>
+                    <div class="stat-card active">
+                        <h3>活跃企业</h3>
+                        <div class="value" id="activeEnterprises">0</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="content-section" id="users">
+                <div class="card">
+                    <div class="card-header">
+                        <h2>用户管理</h2>
+                        <button class="btn btn-primary" onclick="openUserModal()">+ 添加用户</button>
+                    </div>
+                    <div class="search-box">
+                        <input type="text" id="userSearch" placeholder="搜索用户..." onkeyup="searchUsers()">
+                    </div>
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>用户名</th>
+                                    <th>邮箱</th>
+                                    <th>企业ID</th>
+                                    <th>职位</th>
+                                    <th>角色</th>
+                                    <th>创建时间</th>
+                                    <th>操作</th>
+                                </tr>
+                            </thead>
+                            <tbody id="usersTableBody">
+                                <tr>
+                                    <td colspan="8" class="loading">加载中...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div class="content-section" id="enterprises">
+                <div class="card">
+                    <div class="card-header">
+                        <h2>企业管理</h2>
+                        <button class="btn btn-primary" onclick="openEnterpriseModal()">+ 添加企业</button>
+                    </div>
+                    <div class="search-box">
+                        <input type="text" id="enterpriseSearch" placeholder="搜索企业..." onkeyup="searchEnterprises()">
+                    </div>
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>企业名称</th>
+                                    <th>行业</th>
+                                    <th>规模</th>
+                                    <th>状态</th>
+                                    <th>套餐类型</th>
+                                    <th>创建时间</th>
+                                    <th>操作</th>
+                                </tr>
+                            </thead>
+                            <tbody id="enterprisesTableBody">
+                                <tr>
+                                    <td colspan="8" class="loading">加载中...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal" id="userModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="userModalTitle">添加用户</h3>
+                <button class="close-btn" onclick="closeUserModal()">&times;</button>
+            </div>
+            <form id="userForm">
+                <input type="hidden" id="userId">
+                <div class="form-group">
+                    <label>用户名 *</label>
+                    <input type="text" id="username" required>
+                </div>
+                <div class="form-group">
+                    <label>邮箱 *</label>
+                    <input type="email" id="email" required>
+                </div>
+                <div class="form-group">
+                    <label>密码 *</label>
+                    <input type="password" id="password" required>
+                </div>
+                <div class="form-group">
+                    <label>企业ID *</label>
+                    <input type="number" id="enterpriseId" required>
+                </div>
+                <div class="form-group">
+                    <label>职位 *</label>
+                    <input type="text" id="position" required>
+                </div>
+                <div class="form-group">
+                    <label>角色</label>
+                    <select id="isAdmin">
+                        <option value="false">普通用户</option>
+                        <option value="true">管理员</option>
+                    </select>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" onclick="closeUserModal()">取消</button>
+                    <button type="submit" class="btn btn-primary">保存</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="modal" id="enterpriseModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="enterpriseModalTitle">添加企业</h3>
+                <button class="close-btn" onclick="closeEnterpriseModal()">&times;</button>
+            </div>
+            <form id="enterpriseForm">
+                <input type="hidden" id="enterpriseId">
+                <div class="form-group">
+                    <label>企业名称 *</label>
+                    <input type="text" id="enterpriseName" required>
+                </div>
+                <div class="form-group">
+                    <label>企业描述</label>
+                    <textarea id="enterpriseDescription"></textarea>
+                </div>
+                <div class="form-group">
+                    <label>所属行业 *</label>
+                    <input type="text" id="enterpriseIndustry" required>
+                </div>
+                <div class="form-group">
+                    <label>企业规模 *</label>
+                    <select id="enterpriseScale" required>
+                        <option value="1-10">1-10人</option>
+                        <option value="11-50">11-50人</option>
+                        <option value="51-200">51-200人</option>
+                        <option value="201-500">201-500人</option>
+                        <option value="500+">500人以上</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>状态</label>
+                    <select id="enterpriseStatus">
+                        <option value="active">活跃</option>
+                        <option value="inactive">非活跃</option>
+                        <option value="suspended">暂停</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>企业地址</label>
+                    <input type="text" id="enterpriseAddress">
+                </div>
+                <div class="form-group">
+                    <label>联系人</label>
+                    <input type="text" id="enterpriseContactPerson">
+                </div>
+                <div class="form-group">
+                    <label>联系电话</label>
+                    <input type="text" id="enterpriseContactPhone">
+                </div>
+                <div class="form-group">
+                    <label>企业邮箱</label>
+                    <input type="email" id="enterpriseContactEmail">
+                </div>
+                <div class="form-group">
+                    <label>企业网站</label>
+                    <input type="text" id="enterpriseWebsite">
+                </div>
+                <div class="form-group">
+                    <label>套餐类型</label>
+                    <select id="enterprisePackageType">
+                        <option value="基础版">基础版</option>
+                        <option value="企业版">企业版</option>
+                        <option value="旗舰版">旗舰版</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>到期时间</label>
+                    <input type="date" id="enterpriseExpiryDate">
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" onclick="closeEnterpriseModal()">取消</button>
+                    <button type="submit" class="btn btn-primary">保存</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        let allUsers = [];
+        let allEnterprises = [];
+
+        document.addEventListener('DOMContentLoaded', function() {
+            loadStats();
+            loadUsers();
+            loadEnterprises();
+            setupNavigation();
+            setupForms();
+        });
+
+        function setupNavigation() {
+            const navItems = document.querySelectorAll('.nav-item[data-section]');
+            navItems.forEach(item => {
+                item.addEventListener('click', function() {
+                    const section = this.dataset.section;
+                    
+                    navItems.forEach(nav => nav.classList.remove('active'));
+                    this.classList.add('active');
+                    
+                    document.querySelectorAll('.content-section').forEach(sec => {
+                        sec.classList.remove('active');
+                    });
+                    document.getElementById(section).classList.add('active');
+                });
+            });
+        }
+
+        function setupForms() {
+            document.getElementById('userForm').addEventListener('submit', handleUserSubmit);
+            document.getElementById('enterpriseForm').addEventListener('submit', handleEnterpriseSubmit);
+        }
+
+        async function loadStats() {
+            try {
+                const response = await fetch('/api/v1/admin/stats');
+                if (response.ok) {
+                    const data = await response.json();
+                    document.getElementById('totalUsers').textContent = data.total_users;
+                    document.getElementById('totalEnterprises').textContent = data.total_enterprises;
+                    document.getElementById('adminCount').textContent = data.admin_count;
+                    document.getElementById('activeEnterprises').textContent = data.active_enterprises;
+                }
+            } catch (error) {
+                console.error('加载统计数据失败:', error);
+            }
+        }
+
+        async function loadUsers() {
+            try {
+                const response = await fetch('/api/v1/admin/users');
+                if (response.ok) {
+                    allUsers = await response.json();
+                    renderUsers(allUsers);
+                }
+            } catch (error) {
+                console.error('加载用户列表失败:', error);
+                document.getElementById('usersTableBody').innerHTML = '<tr><td colspan="8" class="error-message">加载失败</td></tr>';
+            }
+        }
+
+        function renderUsers(users) {
+            const tbody = document.getElementById('usersTableBody');
+            if (users.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="8" style="text-align: center; padding: 40px;">暂无数据</td></tr>';
+                return;
+            }
+            
+            tbody.innerHTML = users.map(user => `
+                <tr>
+                    <td>${user.id}</td>
+                    <td>${user.username}</td>
+                    <td>${user.email}</td>
+                    <td>${user.enterprise_id}</td>
+                    <td>${user.position}</td>
+                    <td>
+                        <span class="badge ${user.is_admin ? 'badge-success' : 'badge-info'}">
+                            ${user.is_admin ? '管理员' : '普通用户'}
+                        </span>
+                    </td>
+                    <td>${new Date(user.created_at).toLocaleDateString('zh-CN')}</td>
+                    <td>
+                        <div class="action-buttons">
+                            <button class="btn btn-sm btn-primary" onclick="editUser(${user.id})">编辑</button>
+                            <button class="btn btn-sm btn-danger" onclick="deleteUser(${user.id})">删除</button>
+                        </div>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function searchUsers() {
+            const searchTerm = document.getElementById('userSearch').value.toLowerCase();
+            const filtered = allUsers.filter(user => 
+                user.username.toLowerCase().includes(searchTerm) ||
+                user.email.toLowerCase().includes(searchTerm) ||
+                user.position.toLowerCase().includes(searchTerm)
+            );
+            renderUsers(filtered);
+        }
+
+        function openUserModal(userId = null) {
+            const modal = document.getElementById('userModal');
+            const form = document.getElementById('userForm');
+            const title = document.getElementById('userModalTitle');
+            
+            form.reset();
+            document.getElementById('userId').value = '';
+            
+            if (userId) {
+                const user = allUsers.find(u => u.id === userId);
+                if (user) {
+                    title.textContent = '编辑用户';
+                    document.getElementById('userId').value = user.id;
+                    document.getElementById('username').value = user.username;
+                    document.getElementById('email').value = user.email;
+                    document.getElementById('password').value = '';
+                    document.getElementById('password').placeholder = '留空则不修改密码';
+                    document.getElementById('enterpriseId').value = user.enterprise_id;
+                    document.getElementById('position').value = user.position;
+                    document.getElementById('isAdmin').value = user.is_admin.toString();
+                }
+            } else {
+                title.textContent = '添加用户';
+                document.getElementById('password').placeholder = '';
+            }
+            
+            modal.classList.add('active');
+        }
+
+        function closeUserModal() {
+            document.getElementById('userModal').classList.remove('active');
+        }
+
+        async function handleUserSubmit(e) {
+            e.preventDefault();
+            const userId = document.getElementById('userId').value;
+            const userData = {
+                username: document.getElementById('username').value,
+                email: document.getElementById('email').value,
+                enterprise_id: parseInt(document.getElementById('enterpriseId').value),
+                position: document.getElementById('position').value,
+                is_admin: document.getElementById('isAdmin').value === 'true'
+            };
+            
+            const password = document.getElementById('password').value;
+            if (password) {
+                userData.password = password;
+            }
+            
+            try {
+                const url = userId ? `/api/v1/admin/users/${userId}` : '/api/v1/admin/users';
+                const method = userId ? 'PUT' : 'POST';
+                
+                const response = await fetch(url, {
+                    method: method,
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(userData)
+                });
+                
+                if (response.ok) {
+                    showMessage('操作成功！', 'success');
+                    closeUserModal();
+                    loadUsers();
+                    loadStats();
+                } else {
+                    const error = await response.json();
+                    showMessage(error.detail || '操作失败', 'error');
+                }
+            } catch (error) {
+                console.error('操作失败:', error);
+                showMessage('操作失败', 'error');
+            }
+        }
+
+        function editUser(userId) {
+            openUserModal(userId);
+        }
+
+        async function deleteUser(userId) {
+            if (!confirm('确定要删除这个用户吗？')) return;
+            
+            try {
+                const response = await fetch(`/api/v1/admin/users/${userId}`, {
+                    method: 'DELETE'
+                });
+                
+                if (response.ok) {
+                    showMessage('删除成功！', 'success');
+                    loadUsers();
+                    loadStats();
+                } else {
+                    showMessage('删除失败', 'error');
+                }
+            } catch (error) {
+                console.error('删除失败:', error);
+                showMessage('删除失败', 'error');
+            }
+        }
+
+        async function loadEnterprises() {
+            try {
+                const response = await fetch('/api/v1/admin/enterprises');
+                if (response.ok) {
+                    allEnterprises = await response.json();
+                    renderEnterprises(allEnterprises);
+                }
+            } catch (error) {
+                console.error('加载企业列表失败:', error);
+                document.getElementById('enterprisesTableBody').innerHTML = '<tr><td colspan="8" class="error-message">加载失败</td></tr>';
+            }
+        }
+
+        function renderEnterprises(enterprises) {
+            const tbody = document.getElementById('enterprisesTableBody');
+            if (enterprises.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="8" style="text-align: center; padding: 40px;">暂无数据</td></tr>';
+                return;
+            }
+            
+            tbody.innerHTML = enterprises.map(ent => `
+                <tr>
+                    <td>${ent.id}</td>
+                    <td>${ent.name}</td>
+                    <td>${ent.industry}</td>
+                    <td>${ent.scale}</td>
+                    <td>
+                        <span class="badge ${getStatusBadgeClass(ent.status)}">
+                            ${getStatusText(ent.status)}
+                        </span>
+                    </td>
+                    <td>${ent.package_type}</td>
+                    <td>${new Date(ent.created_at).toLocaleDateString('zh-CN')}</td>
+                    <td>
+                        <div class="action-buttons">
+                            <button class="btn btn-sm btn-primary" onclick="editEnterprise(${ent.id})">编辑</button>
+                            <button class="btn btn-sm btn-danger" onclick="deleteEnterprise(${ent.id})">删除</button>
+                        </div>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function getStatusBadgeClass(status) {
+            switch(status) {
+                case 'active': return 'badge-success';
+                case 'inactive': return 'badge-warning';
+                case 'suspended': return 'badge-danger';
+                default: return 'badge-info';
+            }
+        }
+
+        function getStatusText(status) {
+            switch(status) {
+                case 'active': return '活跃';
+                case 'inactive': return '非活跃';
+                case 'suspended': return '暂停';
+                default: return status;
+            }
+        }
+
+        function searchEnterprises() {
+            const searchTerm = document.getElementById('enterpriseSearch').value.toLowerCase();
+            const filtered = allEnterprises.filter(ent => 
+                ent.name.toLowerCase().includes(searchTerm) ||
+                ent.industry.toLowerCase().includes(searchTerm) ||
+                ent.description?.toLowerCase().includes(searchTerm)
+            );
+            renderEnterprises(filtered);
+        }
+
+        function openEnterpriseModal(enterpriseId = null) {
+            const modal = document.getElementById('enterpriseModal');
+            const form = document.getElementById('enterpriseForm');
+            const title = document.getElementById('enterpriseModalTitle');
+            
+            form.reset();
+            document.getElementById('enterpriseId').value = '';
+            
+            if (enterpriseId) {
+                const ent = allEnterprises.find(e => e.id === enterpriseId);
+                if (ent) {
+                    title.textContent = '编辑企业';
+                    document.getElementById('enterpriseId').value = ent.id;
+                    document.getElementById('enterpriseName').value = ent.name;
+                    document.getElementById('enterpriseDescription').value = ent.description || '';
+                    document.getElementById('enterpriseIndustry').value = ent.industry;
+                    document.getElementById('enterpriseScale').value = ent.scale;
+                    document.getElementById('enterpriseStatus').value = ent.status;
+                    document.getElementById('enterpriseAddress').value = ent.address || '';
+                    document.getElementById('enterpriseContactPerson').value = ent.contact_person || '';
+                    document.getElementById('enterpriseContactPhone').value = ent.contact_phone || '';
+                    document.getElementById('enterpriseContactEmail').value = ent.contact_email || '';
+                    document.getElementById('enterpriseWebsite').value = ent.website || '';
+                    document.getElementById('enterprisePackageType').value = ent.package_type;
+                    document.getElementById('enterpriseExpiryDate').value = ent.expiry_date ? ent.expiry_date.split('T')[0] : '';
+                }
+            } else {
+                title.textContent = '添加企业';
+            }
+            
+            modal.classList.add('active');
+        }
+
+        function closeEnterpriseModal() {
+            document.getElementById('enterpriseModal').classList.remove('active');
+        }
+
+        async function handleEnterpriseSubmit(e) {
+            e.preventDefault();
+            const enterpriseId = document.getElementById('enterpriseId').value;
+            const enterpriseData = {
+                name: document.getElementById('enterpriseName').value,
+                description: document.getElementById('enterpriseDescription').value,
+                industry: document.getElementById('enterpriseIndustry').value,
+                scale: document.getElementById('enterpriseScale').value,
+                status: document.getElementById('enterpriseStatus').value,
+                address: document.getElementById('enterpriseAddress').value,
+                contact_person: document.getElementById('enterpriseContactPerson').value,
+                contact_phone: document.getElementById('enterpriseContactPhone').value,
+                contact_email: document.getElementById('enterpriseContactEmail').value,
+                website: document.getElementById('enterpriseWebsite').value,
+                package_type: document.getElementById('enterprisePackageType').value
+            };
+            
+            const expiryDate = document.getElementById('enterpriseExpiryDate').value;
+            if (expiryDate) {
+                enterpriseData.expiry_date = expiryDate;
+            }
+            
+            try {
+                const url = enterpriseId ? `/api/v1/admin/enterprises/${enterpriseId}` : '/api/v1/admin/enterprises';
+                const method = enterpriseId ? 'PUT' : 'POST';
+                
+                const response = await fetch(url, {
+                    method: method,
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(enterpriseData)
+                });
+                
+                if (response.ok) {
+                    showMessage('操作成功！', 'success');
+                    closeEnterpriseModal();
+                    loadEnterprises();
+                    loadStats();
+                } else {
+                    const error = await response.json();
+                    showMessage(error.detail || '操作失败', 'error');
+                }
+            } catch (error) {
+                console.error('操作失败:', error);
+                showMessage('操作失败', 'error');
+            }
+        }
+
+        function editEnterprise(enterpriseId) {
+            openEnterpriseModal(enterpriseId);
+        }
+
+        async function deleteEnterprise(enterpriseId) {
+            if (!confirm('确定要删除这个企业吗？')) return;
+            
+            try {
+                const response = await fetch(`/api/v1/admin/enterprises/${enterpriseId}`, {
+                    method: 'DELETE'
+                });
+                
+                if (response.ok) {
+                    showMessage('删除成功！', 'success');
+                    loadEnterprises();
+                    loadStats();
+                } else {
+                    showMessage('删除失败', 'error');
+                }
+            } catch (error) {
+                console.error('删除失败:', error);
+                showMessage('删除失败', 'error');
+            }
+        }
+
+        function showMessage(message, type) {
+            const messageDiv = document.getElementById('message');
+            messageDiv.innerHTML = `<div class="${type}-message">${message}</div>`;
+            setTimeout(() => {
+                messageDiv.innerHTML = '';
+            }, 3000);
+        }
+    </script>
+</body>
+</html>

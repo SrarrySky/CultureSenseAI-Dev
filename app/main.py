@@ -187,6 +187,45 @@ def admin_page(request: Request):
         </html>
         """
 
+@app.get("/admin/dashboard", response_class=HTMLResponse)
+def admin_dashboard_page(request: Request):
+    """平台管理后台页面，只有平台管理员可以访问"""
+    # 检查用户是否已登录
+    username = request.cookies.get("username")
+    if not username:
+        return RedirectResponse(url="/login", status_code=status.HTTP_302_FOUND)
+    
+    # 检查用户是否为管理员
+    is_admin = request.cookies.get("is_admin")
+    if is_admin != "true":
+        # 非管理员用户，重定向到主页
+        return RedirectResponse(url="/", status_code=status.HTTP_302_FOUND)
+    
+    try:
+        html_path = os.path.join(settings.HTML_DIR, "admin_dashboard.html")
+        with open(html_path, "r", encoding="utf-8") as f:
+            html_content = f.read()
+        return html_content
+    except FileNotFoundError:
+        # 当admin_dashboard.html文件不存在时，返回一个简单的HTML页面
+        return """
+        <!DOCTYPE html>
+        <html lang="zh-CN">
+        <head>
+            <meta charset="UTF-8" />
+            <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+            <title>平台管理后台 | CultureSense AI</title>
+        </head>
+        <body>
+            <div style="text-align: center; padding: 100px;">
+                <h1>平台管理后台</h1>
+                <p>Welcome to CultureSense AI Platform Admin Console</p>
+                <p style="color: #999;">admin_dashboard.html file not found. Please make sure the file exists in the pages directory.</p>
+            </div>
+        </body>
+        </html>
+        """
+
 @app.get("/api/enterprise", response_model=EnterpriseResponse)
 def get_enterprise_info(
     db: Session = Depends(get_db)

@@ -7,3 +7,5 @@ Login页面开发：
 admin页面开发：
 
 Login页面的Logo显示有问题
+
+对平台管理后台单独设计登录入口，不要放在login.html——>未完成
