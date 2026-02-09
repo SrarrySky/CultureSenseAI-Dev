@@ -8,6 +8,7 @@ class UserBase(BaseModel):
     email: Optional[str] = Field(None, description="邮箱")
     enterprise_id: int = Field(..., description="企业ID")
     is_admin: bool = Field(False, description="是否为企业管理员")
+    is_platform_admin: bool = Field(False, description="是否为平台管理员")
     position: str = Field(..., description="职级")
 
 class UserCreate(UserBase):
@@ -26,6 +27,7 @@ class UserUpdate(BaseModel):
     password: Optional[str] = Field(None, description="密码")
     enterprise_id: Optional[int] = Field(None, description="企业ID")
     is_admin: Optional[bool] = Field(None, description="是否为企业管理员")
+    is_platform_admin: Optional[bool] = Field(None, description="是否为平台管理员")
     position: Optional[str] = Field(None, description="职级")
 
 class UserResponse(UserBase):
@@ -47,3 +49,4 @@ class TokenData(BaseModel):
     username: Optional[str] = Field(None, description="用户名")
     enterprise_id: Optional[int] = Field(None, description="企业ID")
     is_admin: Optional[bool] = Field(None, description="是否为企业管理员")
+    is_platform_admin: Optional[bool] = Field(None, description="是否为平台管理员")

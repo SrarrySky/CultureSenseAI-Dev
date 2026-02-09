@@ -5,7 +5,7 @@ from app.db.session import get_db
 from app.db.models import User, Enterprise
 from app.schemas.user import UserCreate, UserUpdate, UserResponse
 from app.schemas.enterprise import EnterpriseCreate, EnterpriseUpdate, EnterpriseResponse
-from app.api.admin_deps import get_current_admin_user
+from app.api.admin_deps import get_current_platform_admin_user
 from passlib.context import CryptContext
 from datetime import datetime
 
@@ -23,14 +23,14 @@ def get_users(
     skip: int = 0,
     limit: int = 100,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_admin_user)
+    current_user: User = Depends(get_current_platform_admin_user)
 ):
     """获取用户列表"""
     users = db.query(User).offset(skip).limit(limit).all()
     return users
 
 @router.get("/users/{user_id}", response_model=UserResponse)
-def get_user(user_id: int, db: Session = Depends(get_db), current_user: User = Depends(get_current_admin_user)):
+def get_user(user_id: int, db: Session = Depends(get_db), current_user: User = Depends(get_current_platform_admin_user)):
     """获取单个用户"""
     user = db.query(User).filter(User.id == user_id).first()
     if not user:
@@ -38,7 +38,7 @@ def get_user(user_id: int, db: Session = Depends(get_db), current_user: User = D
     return user
 
 @router.post("/users", response_model=UserResponse, status_code=status.HTTP_201_CREATED)
-def create_user(user: UserCreate, db: Session = Depends(get_db), current_user: User = Depends(get_current_admin_user)):
+def create_user(user: UserCreate, db: Session = Depends(get_db), current_user: User = Depends(get_current_platform_admin_user)):
     """创建新用户"""
     db_user = db.query(User).filter(User.username == user.username).first()
     if db_user:
@@ -55,6 +55,7 @@ def create_user(user: UserCreate, db: Session = Depends(get_db), current_user: U
         password_hash=hashed_password,
         enterprise_id=user.enterprise_id,
         is_admin=user.is_admin,
+        is_platform_admin=user.is_platform_admin,
         position=user.position
     )
     db.add(db_user)
@@ -63,7 +64,7 @@ def create_user(user: UserCreate, db: Session = Depends(get_db), current_user: U
     return db_user
 
 @router.put("/users/{user_id}", response_model=UserResponse)
-def update_user(user_id: int, user: UserUpdate, db: Session = Depends(get_db), current_user: User = Depends(get_current_admin_user)):
+def update_user(user_id: int, user: UserUpdate, db: Session = Depends(get_db), current_user: User = Depends(get_current_platform_admin_user)):
     """更新用户信息"""
     db_user = db.query(User).filter(User.id == user_id).first()
     if not db_user:
@@ -81,7 +82,7 @@ def update_user(user_id: int, user: UserUpdate, db: Session = Depends(get_db), c
     return db_user
 
 @router.delete("/users/{user_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_user(user_id: int, db: Session = Depends(get_db), current_user: User = Depends(get_current_admin_user)):
+def delete_user(user_id: int, db: Session = Depends(get_db), current_user: User = Depends(get_current_platform_admin_user)):
     """删除用户"""
     db_user = db.query(User).filter(User.id == user_id).first()
     if not db_user:
@@ -96,14 +97,14 @@ def get_enterprises(
     skip: int = 0,
     limit: int = 100,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_admin_user)
+    current_user: User = Depends(get_current_platform_admin_user)
 ):
     """获取企业列表"""
     enterprises = db.query(Enterprise).offset(skip).limit(limit).all()
     return enterprises
 
 @router.get("/enterprises/{enterprise_id}", response_model=EnterpriseResponse)
-def get_enterprise(enterprise_id: int, db: Session = Depends(get_db), current_user: User = Depends(get_current_admin_user)):
+def get_enterprise(enterprise_id: int, db: Session = Depends(get_db), current_user: User = Depends(get_current_platform_admin_user)):
     """获取单个企业"""
     enterprise = db.query(Enterprise).filter(Enterprise.id == enterprise_id).first()
     if not enterprise:
@@ -111,7 +112,7 @@ def get_enterprise(enterprise_id: int, db: Session = Depends(get_db), current_us
     return enterprise
 
 @router.post("/enterprises", response_model=EnterpriseResponse, status_code=status.HTTP_201_CREATED)
-def create_enterprise(enterprise: EnterpriseCreate, db: Session = Depends(get_db), current_user: User = Depends(get_current_admin_user)):
+def create_enterprise(enterprise: EnterpriseCreate, db: Session = Depends(get_db), current_user: User = Depends(get_current_platform_admin_user)):
     """创建新企业"""
     db_enterprise = db.query(Enterprise).filter(Enterprise.name == enterprise.name).first()
     if db_enterprise:
@@ -124,7 +125,7 @@ def create_enterprise(enterprise: EnterpriseCreate, db: Session = Depends(get_db
     return db_enterprise
 
 @router.put("/enterprises/{enterprise_id}", response_model=EnterpriseResponse)
-def update_enterprise(enterprise_id: int, enterprise: EnterpriseUpdate, db: Session = Depends(get_db), current_user: User = Depends(get_current_admin_user)):
+def update_enterprise(enterprise_id: int, enterprise: EnterpriseUpdate, db: Session = Depends(get_db), current_user: User = Depends(get_current_platform_admin_user)):
     """更新企业信息"""
     db_enterprise = db.query(Enterprise).filter(Enterprise.id == enterprise_id).first()
     if not db_enterprise:
@@ -139,7 +140,7 @@ def update_enterprise(enterprise_id: int, enterprise: EnterpriseUpdate, db: Sess
     return db_enterprise
 
 @router.delete("/enterprises/{enterprise_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_enterprise(enterprise_id: int, db: Session = Depends(get_db), current_user: User = Depends(get_current_admin_user)):
+def delete_enterprise(enterprise_id: int, db: Session = Depends(get_db), current_user: User = Depends(get_current_platform_admin_user)):
     """删除企业"""
     db_enterprise = db.query(Enterprise).filter(Enterprise.id == enterprise_id).first()
     if not db_enterprise:
@@ -150,16 +151,18 @@ def delete_enterprise(enterprise_id: int, db: Session = Depends(get_db), current
     return None
 
 @router.get("/stats")
-def get_stats(db: Session = Depends(get_db), current_user: User = Depends(get_current_admin_user)):
+def get_stats(db: Session = Depends(get_db), current_user: User = Depends(get_current_platform_admin_user)):
     """获取统计数据"""
     total_users = db.query(User).count()
     total_enterprises = db.query(Enterprise).count()
     admin_count = db.query(User).filter(User.is_admin == True).count()
+    platform_admin_count = db.query(User).filter(User.is_platform_admin == True).count()
     active_enterprises = db.query(Enterprise).filter(Enterprise.status == "active").count()
     
     return {
         "total_users": total_users,
         "total_enterprises": total_enterprises,
         "admin_count": admin_count,
+        "platform_admin_count": platform_admin_count,
         "active_enterprises": active_enterprises
     }

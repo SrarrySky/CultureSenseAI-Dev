@@ -32,6 +32,7 @@ class User(Base):
     password_hash = Column(String, nullable=False)
     enterprise_id = Column(Integer, index=True, nullable=False)
     is_admin = Column(Boolean, default=False, nullable=False)
+    is_platform_admin = Column(Boolean, default=False, nullable=False)
     position = Column(String, nullable=False)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
