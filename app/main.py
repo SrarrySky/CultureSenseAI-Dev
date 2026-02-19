@@ -3,8 +3,17 @@ from fastapi.responses import HTMLResponse, RedirectResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.templating import Jinja2Templates
+from fastapi.exceptions import RequestValidationError
+from starlette.exceptions import HTTPException as StarletteHTTPException
+
 from app.core.config import settings
 from app.core.logging import setup_logging
+from app.core.middleware import (
+    RequestLoggingMiddleware,
+    ErrorHandlerMiddleware,
+    validation_exception_handler,
+    http_exception_handler
+)
 from app.api import api_router, API_V1_STR
 from app.db.session import get_db, init_db
 from app.db.crud import crud_enterprise, crud_user
@@ -21,7 +30,9 @@ app = FastAPI(
     description=settings.DESCRIPTION,
     version=settings.VERSION,
     debug=settings.DEBUG,
-    openapi_url=f"{API_V1_STR}/openapi.json"
+    openapi_url=f"{API_V1_STR}/openapi.json",
+    docs_url="/docs",
+    redoc_url="/redoc"
 )
 
 app.add_middleware(
@@ -32,6 +43,11 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+app.add_middleware(RequestLoggingMiddleware)
+
+app.add_exception_handler(RequestValidationError, validation_exception_handler)
+app.add_exception_handler(StarletteHTTPException, http_exception_handler)
+
 templates = Jinja2Templates(directory=settings.HTML_DIR)
 
 app.mount("/static", StaticFiles(directory=settings.STATIC_DIR), name="static")
@@ -40,9 +56,15 @@ app.include_router(api_router, prefix=API_V1_STR)
 
 @app.on_event("startup")
 async def startup_event():
-    logger.info("正在初始化数据库...")
+    logger.info("Starting CultureSenseAI application...")
+    logger.info("Initializing database...")
     init_db()
-    logger.info("数据库初始化完成")
+    logger.info("Database initialization completed")
+    logger.info(f"Application started successfully - {settings.PROJECT_NAME} v{settings.VERSION}")
+
+@app.on_event("shutdown")
+async def shutdown_event():
+    logger.info("Shutting down CultureSenseAI application...")
 
 @app.get("/login", response_class=HTMLResponse)
 def login_page():
@@ -80,12 +102,13 @@ async def login(request: Request, db: Session = Depends(get_db)):
         return HTMLResponse(content=html_content)
     
     crud_user.update_last_login(db, user.id)
+    logger.info(f"User logged in: {username}")
     
     response = RedirectResponse(url="/", status_code=status.HTTP_302_FOUND)
-    response.set_cookie(key="username", value=username, httponly=True)
-    response.set_cookie(key="is_admin", value=str(user.is_admin).lower(), httponly=False)
-    response.set_cookie(key="is_platform_admin", value=str(user.is_platform_admin).lower(), httponly=False)
-    response.set_cookie(key="enterprise_id", value=str(user.enterprise_id or 0), httponly=False)
+    response.set_cookie(key="username", value=username, httponly=True, max_age=86400)
+    response.set_cookie(key="is_admin", value=str(user.is_admin).lower(), httponly=False, max_age=86400)
+    response.set_cookie(key="is_platform_admin", value=str(user.is_platform_admin).lower(), httponly=False, max_age=86400)
+    response.set_cookie(key="enterprise_id", value=str(user.enterprise_id or 0), httponly=False, max_age=86400)
     
     return response
 
@@ -95,7 +118,10 @@ def platform_login_page():
     with open(html_path, "r", encoding="utf-8") as f:
         html_content = f.read()
     html_content = html_content.replace("<title>Login | CultureSense AI</title>", "<title>平台管理员登录 | CultureSense AI</title>")
-    html_content = html_content.replace("<h2>Sign In</h2>", "<h2>平台管理员登录</h2>")
+    html_content = html_content.replace(
+        '<h1>Welcome to CultureSense AI</h1>',
+        '<h1>平台管理员登录</h1>'
+    )
     html_content = html_content.replace("action=\"/login\"", "action=\"/platform/login\"")
     return html_content
 
@@ -112,7 +138,10 @@ async def platform_login(request: Request, db: Session = Depends(get_db)):
         with open(html_path, "r", encoding="utf-8") as f:
             html_content = f.read()
         html_content = html_content.replace("<title>Login | CultureSense AI</title>", "<title>平台管理员登录 | CultureSense AI</title>")
-        html_content = html_content.replace("<h2>Sign In</h2>", "<h2>平台管理员登录</h2>")
+        html_content = html_content.replace(
+            '<h1>Welcome to CultureSense AI</h1>',
+            '<h1>平台管理员登录</h1>'
+        )
         html_content = html_content.replace("action=\"/login\"", "action=\"/platform/login\"")
         html_content = html_content.replace(
             '<div class="error-message" style="display: none;"></div>',
@@ -125,7 +154,10 @@ async def platform_login(request: Request, db: Session = Depends(get_db)):
         with open(html_path, "r", encoding="utf-8") as f:
             html_content = f.read()
         html_content = html_content.replace("<title>Login | CultureSense AI</title>", "<title>平台管理员登录 | CultureSense AI</title>")
-        html_content = html_content.replace("<h2>Sign In</h2>", "<h2>平台管理员登录</h2>")
+        html_content = html_content.replace(
+            '<h1>Welcome to CultureSense AI</h1>',
+            '<h1>平台管理员登录</h1>'
+        )
         html_content = html_content.replace("action=\"/login\"", "action=\"/platform/login\"")
         html_content = html_content.replace(
             '<div class="error-message" style="display: none;"></div>',
@@ -134,12 +166,13 @@ async def platform_login(request: Request, db: Session = Depends(get_db)):
         return HTMLResponse(content=html_content)
     
     crud_user.update_last_login(db, user.id)
+    logger.info(f"Platform admin logged in: {username}")
     
     response = RedirectResponse(url="/admin/dashboard", status_code=status.HTTP_302_FOUND)
-    response.set_cookie(key="username", value=username, httponly=True)
-    response.set_cookie(key="is_admin", value=str(user.is_admin).lower(), httponly=False)
-    response.set_cookie(key="is_platform_admin", value=str(user.is_platform_admin).lower(), httponly=False)
-    response.set_cookie(key="enterprise_id", value=str(user.enterprise_id or 0), httponly=False)
+    response.set_cookie(key="username", value=username, httponly=True, max_age=86400)
+    response.set_cookie(key="is_admin", value=str(user.is_admin).lower(), httponly=False, max_age=86400)
+    response.set_cookie(key="is_platform_admin", value=str(user.is_platform_admin).lower(), httponly=False, max_age=86400)
+    response.set_cookie(key="enterprise_id", value=str(user.enterprise_id or 0), httponly=False, max_age=86400)
     
     return response
 
@@ -167,6 +200,7 @@ def root(request: Request):
         
         return html_content
     except FileNotFoundError:
+        logger.error("CultureSenseAI.html file not found")
         return """
         <!DOCTYPE html>
         <html lang="zh-CN">
@@ -219,6 +253,7 @@ def admin_page(request: Request):
             html_content = f.read()
         return html_content
     except FileNotFoundError:
+        logger.error("admin.html file not found")
         return """
         <!DOCTYPE html>
         <html lang="zh-CN">
@@ -253,6 +288,7 @@ def admin_dashboard_page(request: Request):
             html_content = f.read()
         return html_content
     except FileNotFoundError:
+        logger.error("admin_dashboard.html file not found")
         return """
         <!DOCTYPE html>
         <html lang="zh-CN">
@@ -348,6 +384,7 @@ def api_test_page(request: Request, db: Session = Depends(get_db)):
             "error": None
         })
     except Exception as e:
+        logger.error(f"API test page error: {str(e)}")
         return templates.TemplateResponse("api_test.html", {
             "request": request,
             "enterprise_data": {},

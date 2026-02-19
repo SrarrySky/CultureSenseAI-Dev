@@ -267,13 +267,12 @@ def init_platform_admin(
     if existing:
         raise HTTPException(status_code=400, detail="平台管理员已存在")
     
-    from passlib.context import CryptContext
-    pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
+    from app.db.crud import hash_password
     
     admin = User(
         username="platform_admin",
         email="platform_admin@culturesense.ai",
-        password_hash=pwd_context.hash("admin123"),
+        password_hash=hash_password("admin123"),
         enterprise_id=None,
         is_admin=True,
         is_platform_admin=True,

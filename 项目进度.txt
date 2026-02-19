@@ -12,3 +12,56 @@ Login页面的Logo显示有问题
 现在，您可以通过访问 http://127.0.0.1:8000/platform/login 来登录平台管理员后台，
 使用默认账号 platform_admin 和密码 plat123 。
 登录后，您将能够访问平台管理后台，管理所有用户和企业。
+
+目录/文件 说明 
+app/api/ API路由和依赖注入 
+app/core/ 核心配置、日志、中间件 
+app/db/ 数据库模型、CRUD操作、会话管理 
+app/schemas/ Pydantic数据模型 
+pages/ 前端HTML页面 
+static/ 静态资源
+
+Enterprise (企业)
+├── id, name, description, industry, scale
+├── status, package_type, expiry_date
+└── users → User (一对多)
+
+User (用户)
+├── id, username, email, password_hash
+├── enterprise_id, is_admin, is_platform_admin
+├── position, status, phone, avatar
+└── last_login_at, created_at, updated_at
+
+AuditLog (审计日志)
+├── id, user_id, action, resource_type
+└── resource_id, details, ip_address
+
+SystemConfig (系统配置)
+├── id, key, value, description
+└── created_at, updated_at
+
+路径 功能 权限 
+/api/v1/auth/login 用户登录 公开 
+/api/v1/auth/me 获取当前用户 登录用户 
+/api/v1/admin/users 用户管理 平台管理员 
+/api/v1/admin/enterprises 企业管理 平台管理员 
+/api/v1/admin/stats 系统统计 平台管理员 
+/platform/login 平台管理员登录页 公开 
+/admin/dashboard 平台管理后台 平台管理员
+
+前端页面
+- login.html - 用户登录页面
+- CultureSenseAI.html - 主应用页面
+- admin_dashboard.html - 平台管理后台
+
+角色 用户名 密码 登录入口 
+平台管理员 platform_admin admin123 /platform/login 
+企业管理员 admin admin123 /login 
+普通用户 user user123 /login
+
+启动命令
+# 开发环境
+uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
+
+# 生产环境
+uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 4

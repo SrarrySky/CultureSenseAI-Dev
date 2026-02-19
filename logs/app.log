@@ -11,3 +11,16 @@
 2026-02-19 15:38:16,527 - sqlalchemy.engine.Engine - INFO - COMMIT
 2026-02-19 15:38:16,527 - app.db.session - INFO - Database tables created successfully
 2026-02-19 15:38:16,527 - app.main - INFO - 数据库初始化完成
+2026-02-19 15:40:31,593 - app.main - INFO - 正在初始化数据库...
+2026-02-19 15:40:31,594 - sqlalchemy.engine.Engine - INFO - BEGIN (implicit)
+2026-02-19 15:40:31,596 - sqlalchemy.engine.Engine - INFO - PRAGMA main.table_info("enterprises")
+2026-02-19 15:40:31,596 - sqlalchemy.engine.Engine - INFO - [raw sql] ()
+2026-02-19 15:40:31,598 - sqlalchemy.engine.Engine - INFO - PRAGMA main.table_info("users")
+2026-02-19 15:40:31,599 - sqlalchemy.engine.Engine - INFO - [raw sql] ()
+2026-02-19 15:40:31,599 - sqlalchemy.engine.Engine - INFO - PRAGMA main.table_info("audit_logs")
+2026-02-19 15:40:31,601 - sqlalchemy.engine.Engine - INFO - [raw sql] ()
+2026-02-19 15:40:31,601 - sqlalchemy.engine.Engine - INFO - PRAGMA main.table_info("system_configs")
+2026-02-19 15:40:31,602 - sqlalchemy.engine.Engine - INFO - [raw sql] ()
+2026-02-19 15:40:31,602 - sqlalchemy.engine.Engine - INFO - COMMIT
+2026-02-19 15:40:31,602 - app.db.session - INFO - Database tables created successfully
+2026-02-19 15:40:31,604 - app.main - INFO - 数据库初始化完成
