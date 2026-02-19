@@ -3,7 +3,7 @@ import os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from app.db.session import engine, Base, SessionLocal
-from app.db.models import User, Enterprise
+from app.db.models import User, Enterprise, ZhipuApiLog
 from datetime import datetime, timedelta
 import bcrypt
 

@@ -2,7 +2,7 @@ from typing import Optional, List, Dict, Any
 from sqlalchemy.orm import Session
 from sqlalchemy import and_, or_, func
 from datetime import datetime
-from app.db.models import User, Enterprise, AuditLog, SystemConfig
+from app.db.models import User, Enterprise, AuditLog, SystemConfig, ZhipuApiLog
 from app.schemas.enterprise import EnterpriseCreate, EnterpriseUpdate
 from app.schemas.user import UserCreate, UserUpdate
 import json
@@ -263,3 +263,115 @@ crud_user = CRUDUser()
 crud_enterprise = CRUDEnterprise()
 crud_audit_log = CRUDAuditLog()
 crud_system_config = CRUDSystemConfig()
+
+
+class CRUDZhipuApiLog:
+    def create(
+        self,
+        db: Session,
+        user_id: Optional[int],
+        enterprise_id: Optional[int],
+        api_type: str,
+        model: str,
+        request_content: Optional[str] = None,
+        response_content: Optional[str] = None,
+        prompt_tokens: Optional[int] = None,
+        completion_tokens: Optional[int] = None,
+        total_tokens: Optional[int] = None,
+        request_id: Optional[str] = None,
+        status: str = "success",
+        error_message: Optional[str] = None,
+        duration_ms: Optional[int] = None,
+        ip_address: Optional[str] = None,
+        user_agent: Optional[str] = None,
+    ) -> ZhipuApiLog:
+        log = ZhipuApiLog(
+            user_id=user_id,
+            enterprise_id=enterprise_id,
+            api_type=api_type,
+            model=model,
+            request_content=request_content,
+            response_content=response_content,
+            prompt_tokens=prompt_tokens,
+            completion_tokens=completion_tokens,
+            total_tokens=total_tokens,
+            request_id=request_id,
+            status=status,
+            error_message=error_message,
+            duration_ms=duration_ms,
+            ip_address=ip_address,
+            user_agent=user_agent,
+        )
+        db.add(log)
+        db.commit()
+        db.refresh(log)
+        return log
+
+    def get_multi(
+        self,
+        db: Session,
+        skip: int = 0,
+        limit: int = 100,
+        user_id: Optional[int] = None,
+        enterprise_id: Optional[int] = None,
+        api_type: Optional[str] = None,
+        status: Optional[str] = None,
+    ) -> List[ZhipuApiLog]:
+        query = db.query(ZhipuApiLog)
+        if user_id:
+            query = query.filter(ZhipuApiLog.user_id == user_id)
+        if enterprise_id:
+            query = query.filter(ZhipuApiLog.enterprise_id == enterprise_id)
+        if api_type:
+            query = query.filter(ZhipuApiLog.api_type == api_type)
+        if status:
+            query = query.filter(ZhipuApiLog.status == status)
+        return query.order_by(ZhipuApiLog.created_at.desc()).offset(skip).limit(limit).all()
+
+    def get_stats(
+        self,
+        db: Session,
+        user_id: Optional[int] = None,
+        enterprise_id: Optional[int] = None,
+        start_date: Optional[datetime] = None,
+        end_date: Optional[datetime] = None,
+    ) -> Dict[str, Any]:
+        query = db.query(ZhipuApiLog)
+        if user_id:
+            query = query.filter(ZhipuApiLog.user_id == user_id)
+        if enterprise_id:
+            query = query.filter(ZhipuApiLog.enterprise_id == enterprise_id)
+        if start_date:
+            query = query.filter(ZhipuApiLog.created_at >= start_date)
+        if end_date:
+            query = query.filter(ZhipuApiLog.created_at <= end_date)
+
+        total_calls = query.count()
+        success_calls = query.filter(ZhipuApiLog.status == "success").count()
+        failed_calls = query.filter(ZhipuApiLog.status == "error").count()
+        total_tokens = query.with_entities(func.sum(ZhipuApiLog.total_tokens)).scalar() or 0
+        total_prompt_tokens = query.with_entities(func.sum(ZhipuApiLog.prompt_tokens)).scalar() or 0
+        total_completion_tokens = query.with_entities(func.sum(ZhipuApiLog.completion_tokens)).scalar() or 0
+        avg_duration = query.with_entities(func.avg(ZhipuApiLog.duration_ms)).scalar() or 0
+
+        by_api_type = (
+            db.query(ZhipuApiLog.api_type, func.count(ZhipuApiLog.id))
+            .filter(ZhipuApiLog.user_id == user_id if user_id else True)
+            .filter(ZhipuApiLog.enterprise_id == enterprise_id if enterprise_id else True)
+            .group_by(ZhipuApiLog.api_type)
+            .all()
+        )
+
+        return {
+            "total_calls": total_calls,
+            "success_calls": success_calls,
+            "failed_calls": failed_calls,
+            "total_tokens": total_tokens,
+            "total_prompt_tokens": total_prompt_tokens,
+            "total_completion_tokens": total_completion_tokens,
+            "avg_duration_ms": round(avg_duration, 2) if avg_duration else 0,
+            "by_api_type": dict(by_api_type),
+        }
+
+
+crud_zhipu_api_log = CRUDZhipuApiLog()

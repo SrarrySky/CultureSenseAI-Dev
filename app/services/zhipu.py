@@ -1,9 +1,19 @@
 import httpx
 import logging
 from typing import Optional, Dict, Any, List
+from dataclasses import dataclass
 from app.core.config import settings
 
 logger = logging.getLogger(__name__)
+
+
+@dataclass
+class ZhipuApiResponse:
+    content: Any
+    request_id: Optional[str] = None
+    prompt_tokens: Optional[int] = None
+    completion_tokens: Optional[int] = None
+    total_tokens: Optional[int] = None
 
 
 class ZhipuAIService:
@@ -161,7 +171,7 @@ class ZhipuAIService:
     @staticmethod
     async def analyze_content_risk(
         file_name: str, file_type: str, file_size: float
-    ) -> Dict[str, Any]:
+    ) -> ZhipuApiResponse:
         if not settings.ZHIPU_API_KEY:
             raise ValueError("智谱API Key未配置")
 
@@ -193,22 +203,34 @@ class ZhipuAIService:
             text = ZhipuAIService._extract_assistant_text_from_response(data)
             json_str = ZhipuAIService._extract_json_from_model_text(text)
 
-            if json_str:
-                import json
+            usage = data.get("usage", {})
+            request_id = data.get("request_id") or data.get("id")
 
+            result_content = None
+            if json_str:
+                import json as json_lib
                 try:
-                    return json.loads(json_str)
-                except json.JSONDecodeError:
+                    result_content = json_lib.loads(json_str)
+                except json_lib.JSONDecodeError:
                     pass
 
-            return {
-                "riskLevel": "unknown",
-                "riskType": "unknown",
-                "description": text,
-                "severity": 0,
-                "suggestions": [],
-                "affectedRegions": [],
-            }
+            if result_content is None:
+                result_content = {
+                    "riskLevel": "unknown",
+                    "riskType": "unknown",
+                    "description": text,
+                    "severity": 0,
+                    "suggestions": [],
+                    "affectedRegions": [],
+                }
+
+            return ZhipuApiResponse(
+                content=result_content,
+                request_id=request_id,
+                prompt_tokens=usage.get("prompt_tokens"),
+                completion_tokens=usage.get("completion_tokens"),
+                total_tokens=usage.get("total_tokens"),
+            )
 
         except httpx.HTTPStatusError as e:
             logger.error(f"智谱AI分析失败: HTTP {e.response.status_code} - {e.response.text}")
@@ -220,7 +242,7 @@ class ZhipuAIService:
     @staticmethod
     async def generate_trend_script(
         item: Dict[str, Any], thinking_enabled: bool = False
-    ) -> str:
+    ) -> ZhipuApiResponse:
         if not settings.ZHIPU_API_KEY:
             raise ValueError("智谱API Key未配置")
 
@@ -261,7 +283,13 @@ class ZhipuAIService:
             if request_id or usage_str:
                 meta_note = f"\n\n---\n> debug: {f'request_id={request_id}' if request_id else ''}{(' | ' if request_id and usage_str else '')}{usage_str}"
 
-            return text + meta_note
+            return ZhipuApiResponse(
+                content=text + meta_note,
+                request_id=request_id,
+                prompt_tokens=usage.get("prompt_tokens"),
+                completion_tokens=usage.get("completion_tokens"),
+                total_tokens=usage.get("total_tokens"),
+            )
 
         except httpx.HTTPStatusError as e:
             logger.error(f"智谱AI脚本生成失败: HTTP {e.response.status_code} - {e.response.text}")

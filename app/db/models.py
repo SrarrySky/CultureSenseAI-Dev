@@ -84,3 +84,28 @@ class SystemConfig(Base):
     description = Column(String(255), nullable=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+
+
+class ZhipuApiLog(Base):
+    __tablename__ = "zhipu_api_logs"
+    
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True)
+    enterprise_id = Column(Integer, ForeignKey("enterprises.id", ondelete="SET NULL"), nullable=True, index=True)
+    api_type = Column(String(50), nullable=False, index=True)
+    model = Column(String(50), nullable=False)
+    request_content = Column(Text, nullable=True)
+    response_content = Column(Text, nullable=True)
+    prompt_tokens = Column(Integer, nullable=True)
+    completion_tokens = Column(Integer, nullable=True)
+    total_tokens = Column(Integer, nullable=True)
+    request_id = Column(String(100), nullable=True)
+    status = Column(String(20), default="success", nullable=False)
+    error_message = Column(Text, nullable=True)
+    duration_ms = Column(Integer, nullable=True)
+    ip_address = Column(String(45), nullable=True)
+    user_agent = Column(String(255), nullable=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now(), index=True)
+    
+    user = relationship("User", foreign_keys=[user_id])
+    enterprise = relationship("Enterprise", foreign_keys=[enterprise_id])

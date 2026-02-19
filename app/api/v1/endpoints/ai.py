@@ -1,14 +1,17 @@
-from fastapi import APIRouter, HTTPException, Depends
-from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
+import time
+import json
+from fastapi import APIRouter, HTTPException, Depends, Request
 from pydantic import BaseModel
-from typing import Optional, List, Dict, Any
+from typing import Optional, List
+from sqlalchemy.orm import Session
 import logging
 
-from app.services.zhipu import zhipu_service
+from app.services.zhipu import zhipu_service, ZhipuApiResponse
+from app.db.session import get_db
+from app.db.crud import crud_zhipu_api_log, crud_user
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
-security = HTTPBearer(auto_error=False)
 
 
 class TrendItem(BaseModel):
@@ -44,45 +47,168 @@ class TrendScriptResponse(BaseModel):
     result: str
 
 
-async def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(security)):
-    if credentials is None:
-        return None
-    return credentials.credentials
+async def get_current_user_info(request: Request, db: Session = Depends(get_db)):
+    username = request.cookies.get("username")
+    if not username:
+        return None, None
+    
+    user = crud_user.get_by_username(db, username)
+    if not user:
+        return None, None
+    
+    return user.id, user.enterprise_id
+
+
+def get_client_info(request: Request) -> tuple:
+    ip_address = request.client.host if request.client else None
+    user_agent = request.headers.get("user-agent", "")[:255]
+    return ip_address, user_agent
 
 
 @router.post("/risk/analyze", response_model=RiskAnalysisResponse)
-async def analyze_risk(request: RiskAnalysisRequest, token: str = Depends(get_current_user)):
+async def analyze_risk(
+    request: RiskAnalysisRequest,
+    http_request: Request,
+    db: Session = Depends(get_db)
+):
+    user_id, enterprise_id = await get_current_user_info(http_request, db)
+    ip_address, user_agent = get_client_info(http_request)
+    
+    start_time = time.time()
+    status = "success"
+    error_message = None
+    response_content = None
+    prompt_tokens = None
+    completion_tokens = None
+    total_tokens = None
+    request_id = None
+    
     try:
         logger.info(f"Risk analysis request for file: {request.fileName}")
-        result = await zhipu_service.analyze_content_risk(
+        
+        api_response: ZhipuApiResponse = await zhipu_service.analyze_content_risk(
             file_name=request.fileName,
             file_type=request.fileType,
             file_size=request.fileSize,
         )
+        
+        result = api_response.content
+        prompt_tokens = api_response.prompt_tokens
+        completion_tokens = api_response.completion_tokens
+        total_tokens = api_response.total_tokens
+        request_id = api_response.request_id
+        
+        response_content = json.dumps(result, ensure_ascii=False)
         logger.info(f"Risk analysis completed for file: {request.fileName}, level: {result.get('riskLevel')}")
+        
         return RiskAnalysisResponse(**result)
+        
     except ValueError as e:
+        status = "error"
+        error_message = str(e)
         logger.error(f"Risk analysis validation error: {str(e)}")
         raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:
+        status = "error"
+        error_message = str(e)
         logger.error(f"Risk analysis failed: {str(e)}")
         raise HTTPException(status_code=500, detail=f"分析失败: {str(e)}")
+    finally:
+        duration_ms = int((time.time() - start_time) * 1000)
+        
+        crud_zhipu_api_log.create(
+            db=db,
+            user_id=user_id,
+            enterprise_id=enterprise_id,
+            api_type="risk_analysis",
+            model=zhipu_service.RISK_MODEL,
+            request_content=json.dumps({
+                "fileName": request.fileName,
+                "fileType": request.fileType,
+                "fileSize": request.fileSize
+            }, ensure_ascii=False),
+            response_content=response_content,
+            prompt_tokens=prompt_tokens,
+            completion_tokens=completion_tokens,
+            total_tokens=total_tokens,
+            request_id=request_id,
+            status=status,
+            error_message=error_message,
+            duration_ms=duration_ms,
+            ip_address=ip_address,
+            user_agent=user_agent,
+        )
 
 
 @router.post("/trend/script", response_model=TrendScriptResponse)
-async def generate_trend_script(request: TrendScriptRequest, token: str = Depends(get_current_user)):
+async def generate_trend_script(
+    request: TrendScriptRequest,
+    http_request: Request,
+    db: Session = Depends(get_db)
+):
+    user_id, enterprise_id = await get_current_user_info(http_request, db)
+    ip_address, user_agent = get_client_info(http_request)
+    
+    start_time = time.time()
+    status = "success"
+    error_message = None
+    response_content = None
+    prompt_tokens = None
+    completion_tokens = None
+    total_tokens = None
+    request_id = None
+    
     try:
         logger.info(f"Trend script request for: {request.item.name} - {request.item.country}")
+        
         item_dict = request.item.model_dump()
-        result = await zhipu_service.generate_trend_script(
+        api_response: ZhipuApiResponse = await zhipu_service.generate_trend_script(
             item=item_dict,
             thinking_enabled=request.thinkingEnabled,
         )
+        
+        result = api_response.content
+        prompt_tokens = api_response.prompt_tokens
+        completion_tokens = api_response.completion_tokens
+        total_tokens = api_response.total_tokens
+        request_id = api_response.request_id
+        
+        response_content = result
         logger.info(f"Trend script generated for: {request.item.name}")
+        
         return TrendScriptResponse(result=result)
+        
     except ValueError as e:
+        status = "error"
+        error_message = str(e)
         logger.error(f"Trend script validation error: {str(e)}")
         raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:
+        status = "error"
+        error_message = str(e)
         logger.error(f"Trend script generation failed: {str(e)}")
         raise HTTPException(status_code=500, detail=f"脚本生成失败: {str(e)}")
+    finally:
+        duration_ms = int((time.time() - start_time) * 1000)
+        
+        crud_zhipu_api_log.create(
+            db=db,
+            user_id=user_id,
+            enterprise_id=enterprise_id,
+            api_type="trend_script",
+            model=zhipu_service.TREND_MODEL,
+            request_content=json.dumps({
+                "item": request.item.model_dump(),
+                "thinkingEnabled": request.thinkingEnabled
+            }, ensure_ascii=False),
+            response_content=response_content,
+            prompt_tokens=prompt_tokens,
+            completion_tokens=completion_tokens,
+            total_tokens=total_tokens,
+            request_id=request_id,
+            status=status,
+            error_message=error_message,
+            duration_ms=duration_ms,
+            ip_address=ip_address,
+            user_agent=user_agent,
+        )
