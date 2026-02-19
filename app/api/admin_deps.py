@@ -1,101 +1,43 @@
-from typing import Generator, Optional
-from fastapi import Depends, HTTPException, status, Request
+from typing import Optional
+from fastapi import Depends, HTTPException, status
+from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy.orm import Session
 from app.db.session import get_db
-from app.db.models import User
+from app.db.crud import crud_user
+from app.api.deps import decode_token
 
-def get_current_admin_user(request: Request, db: Session = Depends(get_db)):
-    """获取当前管理员用户"""
-    username = request.cookies.get("username")
-    is_admin = request.cookies.get("is_admin")
-    
-    if not username:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Not authenticated"
-        )
-    
-    if is_admin != "true":
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Not authorized as admin"
-        )
-    
-    user = db.query(User).filter(User.username == username).first()
-    if not user:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="User not found"
-        )
-    
-    if not user.is_admin:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Not authorized as admin"
-        )
-    
-    return user
+oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/v1/auth/login", auto_error=False)
 
-def get_current_platform_admin_user(request: Request, db: Session = Depends(get_db)):
-    """获取当前平台管理员用户"""
-    username = request.cookies.get("username")
-    is_platform_admin = request.cookies.get("is_platform_admin")
+def get_current_platform_admin_user(
+    token: Optional[str] = Depends(oauth2_scheme),
+    db: Session = Depends(get_db)
+):
+    credentials_exception = HTTPException(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        detail="无法验证凭据",
+        headers={"WWW-Authenticate": "Bearer"},
+    )
+    if not token:
+        raise credentials_exception
     
-    if not username:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Not authenticated"
-        )
+    token_data = decode_token(token)
+    if token_data is None:
+        raise credentials_exception
     
-    if is_platform_admin != "true":
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Not authorized as platform admin"
-        )
-    
-    # 对于平台管理员，我们不依赖数据库中的密码验证
-    # 因为我们已经在登录时验证了密码
-    # 我们只需要确保用户在数据库中存在
-    user = db.query(User).filter(User.username == username).first()
-    if not user:
-        # 如果平台管理员用户不存在，创建一个默认的平台管理员用户
-        # 使用空的密码哈希，因为我们在登录时已经验证了密码
-        user = User(
-            username=username,
-            email="platform_admin@example.com",
-            password_hash="",
-            enterprise_id=0,
-            is_admin=True,
-            is_platform_admin=True,
-            position="平台管理员"
-        )
-        db.add(user)
-        db.commit()
-        db.refresh(user)
+    user = crud_user.get_by_username(db, username=token_data.username)
+    if user is None:
+        raise credentials_exception
     
     if not user.is_platform_admin:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Not authorized as platform admin"
+            detail="需要平台管理员权限"
         )
     
-    return user
-
-def get_current_user(request: Request, db: Session = Depends(get_db)):
-    """获取当前用户"""
-    username = request.cookies.get("username")
-    
-    if not username:
+    if user.status != "active":
         raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Not authenticated"
-        )
-    
-    user = db.query(User).filter(User.username == username).first()
-    if not user:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="User not found"
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="用户已被禁用"
         )
     
     return user

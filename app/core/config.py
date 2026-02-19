@@ -1,31 +1,34 @@
 from pydantic_settings import BaseSettings
-from typing import Optional
-import os
+from typing import Optional, List
 from pathlib import Path
 
-# 获取项目根目录
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 
 class Settings(BaseSettings):
-    """应用配置类"""
-    # 应用基本配置
     PROJECT_NAME: str = "CultureSenseAI"
     API_V1_STR: str = "/api/v1"
     DEBUG: bool = True
+    VERSION: str = "1.0.0"
+    DESCRIPTION: str = "CultureSense AI - Enterprise Cultural Intelligence Platform"
     
-    # 跨域配置
-    BACKEND_CORS_ORIGINS: list[str] = ["*"]
+    BACKEND_CORS_ORIGINS: List[str] = ["*"]
     
-    # 数据库配置（示例，根据实际使用的数据库调整）
     DATABASE_URL: Optional[str] = None
+    DATABASE_POOL_SIZE: int = 5
+    DATABASE_MAX_OVERFLOW: int = 10
+    DATABASE_POOL_TIMEOUT: int = 30
+    DATABASE_POOL_RECYCLE: int = 3600
     
-    # 静态文件配置
+    SECRET_KEY: str = "your-secret-key-change-in-production"
+    ALGORITHM: str = "HS256"
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24
+    
     STATIC_DIR: Path = BASE_DIR / "static"
     HTML_DIR: Path = BASE_DIR / "pages"
+    LOG_DIR: Path = BASE_DIR / "logs"
     
     class Config:
         env_file = ".env"
         case_sensitive = True
 
-# 创建全局配置实例
 settings = Settings()

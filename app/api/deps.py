@@ -5,59 +5,101 @@ from jose import JWTError, jwt
 from datetime import datetime, timedelta
 from sqlalchemy.orm import Session
 from app.db.session import get_db
+from app.db.crud import crud_user
 from app.core.config import settings
+from app.schemas.user import TokenData
 
-# 从环境变量或配置中获取密钥
-SECRET_KEY = "your-secret-key-here"  # 在生产环境中，应该从环境变量中获取
-ALGORITHM = "HS256"
-ACCESS_TOKEN_EXPIRE_MINUTES = 30
+oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/v1/auth/login", auto_error=False)
 
-# OAuth2 密码流
-oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/v1/login")
-
-# 创建访问令牌
-def create_access_token(data: dict, expires_delta: Optional[timedelta] = None):
-    """创建访问令牌"""
+def create_access_token(data: dict, expires_delta: Optional[timedelta] = None) -> str:
     to_encode = data.copy()
     if expires_delta:
         expire = datetime.utcnow() + expires_delta
     else:
-        expire = datetime.utcnow() + timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
+        expire = datetime.utcnow() + timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
     to_encode.update({"exp": expire})
-    encoded_jwt = jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
+    encoded_jwt = jwt.encode(to_encode, settings.SECRET_KEY, algorithm=settings.ALGORITHM)
     return encoded_jwt
 
-# 获取当前用户
-def get_current_user(token: str = Depends(oauth2_scheme)):
-    """获取当前用户"""
+def decode_token(token: str) -> Optional[TokenData]:
+    try:
+        payload = jwt.decode(token, settings.SECRET_KEY, algorithms=[settings.ALGORITHM])
+        username: str = payload.get("sub")
+        user_id: int = payload.get("user_id")
+        enterprise_id: int = payload.get("enterprise_id")
+        is_admin: bool = payload.get("is_admin", False)
+        is_platform_admin: bool = payload.get("is_platform_admin", False)
+        if username is None:
+            return None
+        return TokenData(
+            username=username,
+            user_id=user_id,
+            enterprise_id=enterprise_id,
+            is_admin=is_admin,
+            is_platform_admin=is_platform_admin
+        )
+    except JWTError:
+        return None
+
+def get_current_user(
+    token: Optional[str] = Depends(oauth2_scheme),
+    db: Session = Depends(get_db)
+):
     credentials_exception = HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
-        detail="Could not validate credentials",
+        detail="无法验证凭据",
         headers={"WWW-Authenticate": "Bearer"},
     )
-    try:
-        payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
-        username: str = payload.get("sub")
-        enterprise_id: int = payload.get("enterprise_id")
-        is_admin: bool = payload.get("is_admin")
-        if username is None:
-            raise credentials_exception
-    except JWTError:
+    if not token:
         raise credentials_exception
     
-    # 这里应该从数据库中获取用户信息
-    # 为了演示，我们使用硬编码的用户
-    if username != "admin":
+    token_data = decode_token(token)
+    if token_data is None:
         raise credentials_exception
     
-    return {
-        "username": username,
-        "enterprise_id": enterprise_id or 1,
-        "is_admin": is_admin or False
-    }
+    user = crud_user.get_by_username(db, username=token_data.username)
+    if user is None:
+        raise credentials_exception
+    
+    if user.status != "active":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="用户已被禁用"
+        )
+    
+    return user
 
-# 获取当前活跃用户
-def get_current_active_user(current_user: dict = Depends(get_current_user)):
-    """获取当前活跃用户"""
-    # 这里可以添加用户是否活跃的检查
+def get_current_active_user(current_user = Depends(get_current_user)):
+    if current_user.status != "active":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="用户已被禁用"
+        )
     return current_user
+
+def get_current_admin_user(current_user = Depends(get_current_user)):
+    if not current_user.is_admin:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="需要管理员权限"
+        )
+    return current_user
+
+def get_current_platform_admin_user(current_user = Depends(get_current_user)):
+    if not current_user.is_platform_admin:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="需要平台管理员权限"
+        )
+    return current_user
+
+def get_optional_user(
+    token: Optional[str] = Depends(oauth2_scheme),
+    db: Session = Depends(get_db)
+):
+    if not token:
+        return None
+    token_data = decode_token(token)
+    if token_data is None:
+        return None
+    return crud_user.get_by_username(db, username=token_data.username)

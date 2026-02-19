@@ -1,5 +1,13 @@
-2026-01-25 21:41:10,852 - httpx - INFO - HTTP Request: GET http://testserver/health "HTTP/1.1 200 OK"
-2026-01-25 21:41:10,859 - httpx - INFO - HTTP Request: GET http://testserver/api/v1/health "HTTP/1.1 200 OK"
-2026-01-25 21:41:46,609 - httpx - INFO - HTTP Request: GET http://testserver/health "HTTP/1.1 200 OK"
-2026-01-25 21:41:46,615 - httpx - INFO - HTTP Request: GET http://testserver/api/v1/health "HTTP/1.1 200 OK"
-2026-01-25 21:41:46,618 - httpx - INFO - HTTP Request: GET http://testserver/ "HTTP/1.1 200 OK"
+2026-02-19 15:38:16,521 - app.main - INFO - 正在初始化数据库...
+2026-02-19 15:38:16,523 - sqlalchemy.engine.Engine - INFO - BEGIN (implicit)
+2026-02-19 15:38:16,523 - sqlalchemy.engine.Engine - INFO - PRAGMA main.table_info("enterprises")
+2026-02-19 15:38:16,523 - sqlalchemy.engine.Engine - INFO - [raw sql] ()
+2026-02-19 15:38:16,525 - sqlalchemy.engine.Engine - INFO - PRAGMA main.table_info("users")
+2026-02-19 15:38:16,525 - sqlalchemy.engine.Engine - INFO - [raw sql] ()
+2026-02-19 15:38:16,525 - sqlalchemy.engine.Engine - INFO - PRAGMA main.table_info("audit_logs")
+2026-02-19 15:38:16,525 - sqlalchemy.engine.Engine - INFO - [raw sql] ()
+2026-02-19 15:38:16,527 - sqlalchemy.engine.Engine - INFO - PRAGMA main.table_info("system_configs")
+2026-02-19 15:38:16,527 - sqlalchemy.engine.Engine - INFO - [raw sql] ()
+2026-02-19 15:38:16,527 - sqlalchemy.engine.Engine - INFO - COMMIT
+2026-02-19 15:38:16,527 - app.db.session - INFO - Database tables created successfully
+2026-02-19 15:38:16,527 - app.main - INFO - 数据库初始化完成

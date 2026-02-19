@@ -1,0 +1,5 @@
+2026-01-25 21:41:10,852 - httpx - INFO - HTTP Request: GET http://testserver/health "HTTP/1.1 200 OK"
+2026-01-25 21:41:10,859 - httpx - INFO - HTTP Request: GET http://testserver/api/v1/health "HTTP/1.1 200 OK"
+2026-01-25 21:41:46,609 - httpx - INFO - HTTP Request: GET http://testserver/health "HTTP/1.1 200 OK"
+2026-01-25 21:41:46,615 - httpx - INFO - HTTP Request: GET http://testserver/api/v1/health "HTTP/1.1 200 OK"
+2026-01-25 21:41:46,618 - httpx - INFO - HTTP Request: GET http://testserver/ "HTTP/1.1 200 OK"

@@ -1,27 +1,65 @@
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, event
 from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy.orm import sessionmaker
+from sqlalchemy.pool import StaticPool
 from app.core.config import settings
+import logging
 
-# 示例：创建数据库引擎（根据实际使用的数据库调整）
-# 如果没有配置DATABASE_URL，使用SQLite内存数据库作为示例
-if settings.DATABASE_URL:
-    engine = create_engine(settings.DATABASE_URL)
-else:
-    # 使用SQLite内存数据库作为示例
-    engine = create_engine("sqlite:///./test.db", connect_args={"check_same_thread": False})
+logger = logging.getLogger(__name__)
 
-# 创建会话工厂
+def get_database_url() -> str:
+    if settings.DATABASE_URL:
+        return settings.DATABASE_URL
+    return "sqlite:///./test.db"
+
+def get_engine_args() -> dict:
+    args = {
+        "pool_pre_ping": True,
+        "echo": settings.DEBUG,
+    }
+    
+    db_url = get_database_url()
+    
+    if db_url.startswith("sqlite"):
+        args["connect_args"] = {"check_same_thread": False}
+        args["poolclass"] = StaticPool
+    else:
+        args["pool_size"] = settings.DATABASE_POOL_SIZE
+        args["max_overflow"] = settings.DATABASE_MAX_OVERFLOW
+        args["pool_timeout"] = settings.DATABASE_POOL_TIMEOUT
+        args["pool_recycle"] = settings.DATABASE_POOL_RECYCLE
+    
+    return args
+
+engine = create_engine(get_database_url(), **get_engine_args())
+
+@event.listens_for(engine, "connect")
+def set_sqlite_pragma(dbapi_connection, connection_record):
+    if get_database_url().startswith("sqlite"):
+        cursor = dbapi_connection.cursor()
+        cursor.execute("PRAGMA foreign_keys=ON")
+        cursor.close()
+
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
-# 创建基类
 Base = declarative_base()
 
-# 依赖注入：获取数据库会话
 def get_db():
-    """获取数据库会话的依赖"""
     db = SessionLocal()
     try:
         yield db
+    except Exception as e:
+        logger.error(f"Database session error: {e}")
+        db.rollback()
+        raise
     finally:
         db.close()
+
+def init_db():
+    from app.db.models import User, Enterprise
+    Base.metadata.create_all(bind=engine)
+    logger.info("Database tables created successfully")
+
+def drop_db():
+    Base.metadata.drop_all(bind=engine)
+    logger.info("Database tables dropped successfully")

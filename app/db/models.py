@@ -1,38 +1,86 @@
-from sqlalchemy import Column, Integer, String, DateTime, Boolean
+from sqlalchemy import Column, Integer, String, DateTime, Boolean, Text, ForeignKey, Enum as SQLEnum
+from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
 from app.db.session import Base
+import enum
+
+class UserStatus(str, enum.Enum):
+    ACTIVE = "active"
+    INACTIVE = "inactive"
+    SUSPENDED = "suspended"
+
+class EnterpriseStatus(str, enum.Enum):
+    ACTIVE = "active"
+    INACTIVE = "inactive"
+    SUSPENDED = "suspended"
+
+class PackageType(str, enum.Enum):
+    BASIC = "基础版"
+    ENTERPRISE = "企业版"
+    PREMIUM = "旗舰版"
 
 class Enterprise(Base):
-    """企业模型"""
     __tablename__ = "enterprises"
     
     id = Column(Integer, primary_key=True, index=True)
-    name = Column(String, unique=True, index=True, nullable=False)
-    description = Column(String, nullable=True)
-    industry = Column(String, nullable=False)
-    scale = Column(String, nullable=False)  # 企业规模
-    status = Column(String, default="active", nullable=False)  # 企业状态
-    address = Column(String, nullable=True)  # 企业地址
-    contact_person = Column(String, nullable=True)  # 联系人
-    contact_phone = Column(String, nullable=True)  # 联系电话
-    contact_email = Column(String, nullable=True)  # 企业邮箱
-    website = Column(String, nullable=True)  # 企业网站
-    package_type = Column(String, default="企业版", nullable=False)  # 套餐类型
-    expiry_date = Column(DateTime, nullable=True)  # 到期时间
+    name = Column(String(100), unique=True, index=True, nullable=False)
+    description = Column(Text, nullable=True)
+    industry = Column(String(50), nullable=False)
+    scale = Column(String(20), nullable=False)
+    status = Column(String(20), default=EnterpriseStatus.ACTIVE.value, nullable=False)
+    address = Column(String(200), nullable=True)
+    contact_person = Column(String(50), nullable=True)
+    contact_phone = Column(String(20), nullable=True)
+    contact_email = Column(String(100), nullable=True)
+    website = Column(String(200), nullable=True)
+    package_type = Column(String(20), default=PackageType.ENTERPRISE.value, nullable=False)
+    expiry_date = Column(DateTime(timezone=True), nullable=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+    
+    users = relationship("User", back_populates="enterprise", cascade="all, delete-orphan")
 
 class User(Base):
-    """用户模型"""
     __tablename__ = "users"
     
     id = Column(Integer, primary_key=True, index=True)
-    username = Column(String, unique=True, index=True, nullable=False)
-    email = Column(String, unique=True, index=True, nullable=False)
-    password_hash = Column(String, nullable=False)
-    enterprise_id = Column(Integer, index=True, nullable=False)
+    username = Column(String(50), unique=True, index=True, nullable=False)
+    email = Column(String(100), unique=True, index=True, nullable=False)
+    password_hash = Column(String(255), nullable=False)
+    enterprise_id = Column(Integer, ForeignKey("enterprises.id", ondelete="CASCADE"), index=True, nullable=True)
     is_admin = Column(Boolean, default=False, nullable=False)
     is_platform_admin = Column(Boolean, default=False, nullable=False)
-    position = Column(String, nullable=False)
+    position = Column(String(50), nullable=False)
+    status = Column(String(20), default=UserStatus.ACTIVE.value, nullable=False)
+    phone = Column(String(20), nullable=True)
+    avatar = Column(String(255), nullable=True)
+    last_login_at = Column(DateTime(timezone=True), nullable=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+    
+    enterprise = relationship("Enterprise", back_populates="users")
+
+class AuditLog(Base):
+    __tablename__ = "audit_logs"
+    
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    action = Column(String(50), nullable=False)
+    resource_type = Column(String(50), nullable=False)
+    resource_id = Column(Integer, nullable=True)
+    details = Column(Text, nullable=True)
+    ip_address = Column(String(45), nullable=True)
+    user_agent = Column(String(255), nullable=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    
+    user = relationship("User", foreign_keys=[user_id])
+
+class SystemConfig(Base):
+    __tablename__ = "system_configs"
+    
+    id = Column(Integer, primary_key=True, index=True)
+    key = Column(String(100), unique=True, index=True, nullable=False)
+    value = Column(Text, nullable=True)
+    description = Column(String(255), nullable=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
