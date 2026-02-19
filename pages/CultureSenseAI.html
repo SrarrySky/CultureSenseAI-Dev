@@ -883,86 +883,7 @@
 
 <script>
   const API_ADAPTER = {
-    // ✅ 按你的要求：API Key 写死在代码里（注意：这会泄露！）
-    zhipuApiKey: '5605e4f604e241259847219fed8cde44.0IVGzGZgvlBQ8STC',
-
-    // 仍保留 baseUrl（你未来改代理时只用改这里）
-    zhipuApiUrl: 'https://open.bigmodel.cn/api/paas/v4/chat/completions',
-
-    // Risk 模块：视觉理解模型（保持你原来的）
-    riskModel: 'glm-4.6v-flash',
-
-    // Trend 模块：脚本生成模型（GLM-4.5）
-    trendModel: 'glm-4.5',
-
-    zhipuPromptTemplate: `你是一位专业的跨文化营销顾问，专门负责检测营销素材中的文化风险。请对以下素材进行详细分析，重点关注东南亚市场（印尼、马来西亚、泰国、越南、菲律宾等）的文化禁忌和敏感性问题。
-
-分析要求：
-1. 检测素材中是否存在任何可能引起文化冲突或冒犯的内容
-2. 重点关注以下文化禁忌：
-   - 宗教敏感性（如伊斯兰教、佛教相关的禁忌）
-   - 手势和肢体语言（如左手使用、头部触碰等）
-   - 服饰和着装规范
-   - 食物和饮食习惯
-   - 性别和社会地位相关的表现
-   - 政治和历史敏感性内容
-3. 对于检测到的风险，请提供：
-   - 风险等级（low/medium/high）
-   - 风险类型（cultural_conflict/religious_sensitivity/political_issue等）
-   - 详细描述（包括具体位置和内容）
-   - 严重程度评分（0-100）
-   - 受影响的地区
-   - 具体的修正建议
-
-素材信息：
-- 文件名：{fileName}
-- 文件类型：{fileType}
-- 文件大小：{fileSize} MB
-
-请提供详细的分析结果，格式化为JSON对象，包含以下字段：
-{
-  "riskLevel": "",
-  "riskType": "",
-  "description": "",
-  "severity": 0,
-  "suggestions": [],
-  "affectedRegions": []
-}`,
-
-    buildTrendScriptPrompt(item) {
-      const keyword = item?.name || '';
-      const country = item?.country || '';
-      const platform = item?.platform || '';
-      const vol = item?.vol || '';
-      const days = item?.days ?? '';
-      const tags = item?.tags || '';
-
-      return `你是一名资深「东南亚本地化增长营销总监」，擅长为不同国家和平台生成可直接拍摄投放的短视频营销脚本。
-请为以下趋势关键词生成「本地化营销素材脚本」（适配 ${platform} 平台，面向 ${country} 市场），并确保符合当地文化与合规常识（避免宗教、手势、性别刻板印象、敏感政治等）。
-
-【趋势信息】
-- Keyword / 产品主题：${keyword}
-- Tags / 卖点线索：${tags}
-- Region：${country}
-- Platform：${platform}
-- Volume：${vol}
-- 热度窗口：${days} days
-
-【输出要求】
-1) 输出为「可直接落地」的一份脚本：包含 15s 与 30s 两个版本
-2) 每个版本都要包含：
-   - Hook（0-2秒开场抓人一句）
-   - 分镜脚本（按时间轴 0s-...，写镜头/动作/画面文字）
-   - 口播台词（更口语、更本地化）
-   - 屏幕字幕（适合手机端阅读，短句）
-   - CTA（引导关注/进店/下单）
-3) 给出「Hashtag 建议」（至少 10 个，混合英文 + 当地常用语言；如你不确定当地方言，优先给英文+中性本地化表达）
-4) 给出「本地化注意事项」：结合 ${country} 的文化禁忌/审美偏好/常见转化点给 6 条
-5) 输出最后给一段「可选 A/B 测试点」：至少 5 个（hook、价格锚点、画面风格等）
-
-格式：请用清晰的 Markdown 分段输出（不要输出 JSON）。
-语言：主体用中文，但在需要面向当地用户的台词与字幕中，建议给出英文版本（必要时可附一行当地语言的简短候选句）。`;
-    },
+    baseUrl: '/api/v1/ai',
 
     async fetchAIReport(params) {
       return new Promise(resolve => setTimeout(resolve, 2000));
@@ -988,71 +909,8 @@
       return true;
     },
 
-    _extractJsonFromModelText(text) {
-      if (!text || typeof text !== 'string') return null;
-      let m = text.match(/```json\s*([\s\S]*?)```/i);
-      if (m && m[1]) return m[1].trim();
-      m = text.match(/```([\s\S]*?)```/);
-      if (m && m[1]) return m[1].trim();
-      const first = text.indexOf('{');
-      const last = text.lastIndexOf('}');
-      if (first !== -1 && last !== -1 && last > first) {
-        return text.slice(first, last + 1).trim();
-      }
-      return null;
-    },
-
-    // ✅新增：把 message.content / reasoning_content / 数组块 统一解析成文本
-    _normalizeToText(val) {
-      if (val === null || val === undefined) return '';
-      if (typeof val === 'string') return val.trim();
-      if (Array.isArray(val)) {
-        return val.map(x => {
-          if (typeof x === 'string') return x;
-          if (x && typeof x === 'object') return x.text || x.content || JSON.stringify(x);
-          return String(x);
-        }).join('\n').trim();
-      }
-      if (typeof val === 'object') return JSON.stringify(val, null, 2).trim();
-      return String(val).trim();
-    },
-
-    // ✅新增：兼容智谱对话补全响应结构（content 为空时，回退 reasoning_content）
-    _extractAssistantTextFromResponse(data) {
-      const errMsg =
-        data?.error?.message ||
-        data?.error?.msg ||
-        (data?.message && typeof data.message === 'string' ? data.message : '') ||
-        '';
-
-      if (!data || !data.choices || !data.choices.length) {
-        throw new Error(`接口返回结构异常：${errMsg || JSON.stringify(data).slice(0, 800)}`);
-      }
-
-      const choice0 = data.choices[0] || {};
-      const msg = choice0.message || {};
-
-      const contentText = this._normalizeToText(msg.content);
-      if (contentText) return contentText;
-
-      const reasoningText = this._normalizeToText(msg.reasoning_content);
-      if (reasoningText) return reasoningText;
-
-      const alt =
-        this._normalizeToText(choice0.text) ||
-        this._normalizeToText(choice0.delta?.content);
-
-      if (alt) return alt;
-
-      const fr = choice0.finish_reason ? `finish_reason=${choice0.finish_reason}` : '';
-      const cf = data.content_filter ? `content_filter=${JSON.stringify(data.content_filter)}` : '';
-      throw new Error(`模型未返回可用文本（content 与 reasoning_content 均为空）。${fr} ${cf}`.trim());
-    },
-
-    // ===== Risk: 视觉/文件分析 =====
     async analyzeContentWithZhipuAI(file) {
       try {
-        // 模拟上传
         await new Promise(resolveUpload => {
           let p = 0;
           const timer = setInterval(() => {
@@ -1065,125 +923,63 @@
           }, 200);
         });
 
-        const prompt = this.zhipuPromptTemplate
-          .replace('{fileName}', file.name)
-          .replace('{fileType}', file.type)
-          .replace('{fileSize}', (file.size / 1024 / 1024).toFixed(2));
-
-        let isImage = file.type.startsWith('image/');
-        let isVideo = file.type.startsWith('video/');
-
-        let visualPart = null;
-        if (isImage) {
-          visualPart = { type: 'image_url', image_url: { url: 'https://cdn.bigmodel.cn/static/logo/register.png' } };
-        } else if (isVideo) {
-          visualPart = { type: 'video_url', video_url: { url: 'https://cdn.bigmodel.cn/agent-demos/lark/113123.mov' } };
-        } else {
-          visualPart = { type: 'file_url', file_url: { url: 'https://cdn.bigmodel.cn/static/demo/demo2.txt' } };
-        }
-
-        const payload = {
-          model: this.riskModel,
-          messages: [
-            {
-              role: 'user',
-              content: [
-                visualPart,
-                { type: 'text', text: prompt }
-              ]
-            }
-          ],
-          thinking: { type: 'enabled' },
-          stream: false
-        };
-
-        const response = await fetch(this.zhipuApiUrl, {
+        const response = await fetch(`${this.baseUrl}/risk/analyze`, {
           method: 'POST',
           headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${this.zhipuApiKey}`
+            'Content-Type': 'application/json'
           },
-          body: JSON.stringify(payload)
+          body: JSON.stringify({
+            fileName: file.name,
+            fileType: file.type,
+            fileSize: file.size / 1024 / 1024
+          })
         });
 
         if (!response.ok) {
-          const errText = await response.text().catch(() => '');
-          throw new Error(`API调用失败: ${response.status} ${response.statusText} | ${errText}`);
+          const errData = await response.json().catch(() => ({}));
+          throw new Error(errData.detail || `API调用失败: ${response.status}`);
         }
 
-        const data = await response.json();
-
-        const raw = data?.choices?.[0]?.message?.content ?? '';
-        const extracted = this._extractJsonFromModelText(raw);
-
-        if (extracted) {
-          try {
-            return JSON.parse(extracted);
-          } catch (e) {
-            return {
-              riskLevel: 'unknown',
-              riskType: 'unknown',
-              description: raw,
-              severity: 0,
-              suggestions: [],
-              affectedRegions: []
-            };
-          }
-        }
-
-        return {
-          riskLevel: 'unknown',
-          riskType: 'unknown',
-          description: raw || 'No content',
-          severity: 0,
-          suggestions: [],
-          affectedRegions: []
-        };
+        return await response.json();
 
       } catch (err) {
-        console.error('智谱AI分析失败:', err);
+        console.error('风险分析失败:', err);
         throw err;
       }
     },
 
-    // ===== Trend: GLM-4.5 生成本地化脚本（✅保留 thinking enabled；但由 UI 开关控制发送 enabled/disabled） =====
     async generateLocalizedTrendScriptWithGLM45(item, thinkingEnabled) {
-      const prompt = this.buildTrendScriptPrompt(item);
+      try {
+        const response = await fetch(`${this.baseUrl}/trend/script`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            item: {
+              name: item?.name || '',
+              country: item?.country || '',
+              platform: item?.platform || '',
+              vol: item?.vol || '',
+              days: item?.days ?? 0,
+              tags: item?.tags || ''
+            },
+            thinkingEnabled: thinkingEnabled
+          })
+        });
 
-      const payload = {
-        model: this.trendModel, // glm-4.5
-        messages: [
-          { role: "user", content: prompt }
-        ],
-        thinking: { type: thinkingEnabled ? "enabled" : "disabled" },
-        stream: false,
-        max_tokens: 2048,
-        temperature: 0.6
-      };
+        if (!response.ok) {
+          const errData = await response.json().catch(() => ({}));
+          throw new Error(errData.detail || `API调用失败: ${response.status}`);
+        }
 
-      const response = await fetch(this.zhipuApiUrl, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": `Bearer ${this.zhipuApiKey}`
-        },
-        body: JSON.stringify(payload)
-      });
+        const data = await response.json();
+        return data.result;
 
-      if (!response.ok) {
-        const errText = await response.text().catch(() => '');
-        throw new Error(`API调用失败: ${response.status} ${response.statusText} | ${errText}`);
+      } catch (err) {
+        console.error('脚本生成失败:', err);
+        throw err;
       }
-
-      const data = await response.json();
-
-      const text = this._extractAssistantTextFromResponse(data);
-
-      const requestId = data?.request_id || data?.id || '';
-      const usage = data?.usage ? `prompt=${data.usage.prompt_tokens}, completion=${data.usage.completion_tokens}, total=${data.usage.total_tokens}` : '';
-      const metaNote = (requestId || usage) ? `\n\n---\n> debug: ${requestId ? `request_id=${requestId}` : ''}${(requestId && usage) ? ' | ' : ''}${usage}` : '';
-
-      return text + metaNote;
     }
   };
 

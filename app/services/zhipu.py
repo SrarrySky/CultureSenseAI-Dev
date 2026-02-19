@@ -1,0 +1,274 @@
+import httpx
+import logging
+from typing import Optional, Dict, Any, List
+from app.core.config import settings
+
+logger = logging.getLogger(__name__)
+
+
+class ZhipuAIService:
+    ZHIPU_API_URL = "https://open.bigmodel.cn/api/paas/v4/chat/completions"
+    
+    RISK_MODEL = "glm-4.6v-flash"
+    TREND_MODEL = "glm-4.5"
+    
+    RISK_PROMPT_TEMPLATE = """你是一位专业的跨文化营销顾问，专门负责检测营销素材中的文化风险。请对以下素材进行详细分析，重点关注东南亚市场（印尼、马来西亚、泰国、越南、菲律宾等）的文化禁忌和敏感性问题。
+
+分析要求：
+1. 检测素材中是否存在任何可能引起文化冲突或冒犯的内容
+2. 重点关注以下文化禁忌：
+   - 宗教敏感性（如伊斯兰教、佛教相关的禁忌）
+   - 手势和肢体语言（如左手使用、头部触碰等）
+   - 服饰和着装规范
+   - 食物和饮食习惯
+   - 性别和社会地位相关的表现
+   - 政治和历史敏感性内容
+3. 对于检测到的风险，请提供：
+   - 风险等级（low/medium/high）
+   - 风险类型（cultural_conflict/religious_sensitivity/political_issue等）
+   - 详细描述（包括具体位置和内容）
+   - 严重程度评分（0-100）
+   - 受影响的地区
+   - 具体的修正建议
+
+素材信息：
+- 文件名：{fileName}
+- 文件类型：{fileType}
+- 文件大小：{fileSize} MB
+
+请提供详细的分析结果，格式化为JSON对象，包含以下字段：
+{{
+  "riskLevel": "",
+  "riskType": "",
+  "description": "",
+  "severity": 0,
+  "suggestions": [],
+  "affectedRegions": []
+}}"""
+
+    @staticmethod
+    def _build_trend_script_prompt(item: Dict[str, Any]) -> str:
+        keyword = item.get("name", "")
+        country = item.get("country", "")
+        platform = item.get("platform", "")
+        vol = item.get("vol", "")
+        days = item.get("days", "")
+        tags = item.get("tags", "")
+
+        return f"""你是一名资深「东南亚本地化增长营销总监」，擅长为不同国家和平台生成可直接拍摄投放的短视频营销脚本。
+请为以下趋势关键词生成「本地化营销素材脚本」（适配 {platform} 平台，面向 {country} 市场），并确保符合当地文化与合规常识（避免宗教、手势、性别刻板印象、敏感政治等）。
+
+【趋势信息】
+- Keyword / 产品主题：{keyword}
+- Tags / 卖点线索：{tags}
+- Region：{country}
+- Platform：{platform}
+- Volume：{vol}
+- 热度窗口：{days} days
+
+【输出要求】
+1) 输出为「可直接落地」的一份脚本：包含 15s 与 30s 两个版本
+2) 每个版本都要包含：
+   - Hook（0-2秒开场抓人一句）
+   - 分镜脚本（按时间轴 0s-...，写镜头/动作/画面文字）
+   - 口播台词（更口语、更本地化）
+   - 屏幕字幕（适合手机端阅读，短句）
+   - CTA（引导关注/进店/下单）
+3) 给出「Hashtag 建议」（至少 10 个，混合英文 + 当地常用语言；如你不确定当地方言，优先给英文+中性本地化表达）
+4) 给出「本地化注意事项」：结合 {country} 的文化禁忌/审美偏好/常见转化点给 6 条
+5) 输出最后给一段「可选 A/B 测试点」：至少 5 个（hook、价格锚点、画面风格等）
+
+格式：请用清晰的 Markdown 分段输出（不要输出 JSON）。
+语言：主体用中文，但在需要面向当地用户的台词与字幕中，建议给出英文版本（必要时可附一行当地语言的简短候选句）。"""
+
+    @staticmethod
+    def _normalize_to_text(val: Any) -> str:
+        if val is None:
+            return ""
+        if isinstance(val, str):
+            return val.strip()
+        if isinstance(val, list):
+            parts = []
+            for x in val:
+                if isinstance(x, str):
+                    parts.append(x)
+                elif isinstance(x, dict):
+                    parts.append(x.get("text") or x.get("content") or str(x))
+                else:
+                    parts.append(str(x))
+            return "\n".join(parts).strip()
+        if isinstance(val, dict):
+            return str(val)
+        return str(val).strip()
+
+    @staticmethod
+    def _extract_assistant_text_from_response(data: Dict[str, Any]) -> str:
+        error_msg = (
+            data.get("error", {}).get("message")
+            or data.get("error", {}).get("msg")
+            or (data.get("message") if isinstance(data.get("message"), str) else "")
+            or ""
+        )
+
+        if not data or not data.get("choices"):
+            raise ValueError(f"接口返回结构异常：{error_msg or str(data)[:800]}")
+
+        choice0 = data["choices"][0] or {}
+        msg = choice0.get("message", {})
+
+        content_text = ZhipuAIService._normalize_to_text(msg.get("content"))
+        if content_text:
+            return content_text
+
+        reasoning_text = ZhipuAIService._normalize_to_text(msg.get("reasoning_content"))
+        if reasoning_text:
+            return reasoning_text
+
+        alt = ZhipuAIService._normalize_to_text(choice0.get("text")) or ZhipuAIService._normalize_to_text(
+            choice0.get("delta", {}).get("content")
+        )
+        if alt:
+            return alt
+
+        finish_reason = choice0.get("finish_reason", "")
+        content_filter = data.get("content_filter", "")
+        raise ValueError(
+            f"模型未返回可用文本（content 与 reasoning_content 均为空）。finish_reason={finish_reason} content_filter={content_filter}"
+        )
+
+    @staticmethod
+    def _extract_json_from_model_text(text: str) -> Optional[str]:
+        import re
+
+        if not text:
+            return None
+
+        m = re.search(r"```json\s*([\s\S]*?)```", text, re.IGNORECASE)
+        if m and m.group(1):
+            return m.group(1).strip()
+
+        m = re.search(r"```([\s\S]*?)```", text)
+        if m and m.group(1):
+            return m.group(1).strip()
+
+        first = text.find("{")
+        last = text.rfind("}")
+        if first != -1 and last != -1 and last > first:
+            return text[first : last + 1].strip()
+
+        return None
+
+    @staticmethod
+    async def analyze_content_risk(
+        file_name: str, file_type: str, file_size: float
+    ) -> Dict[str, Any]:
+        if not settings.ZHIPU_API_KEY:
+            raise ValueError("智谱API Key未配置")
+
+        prompt = ZhipuAIService.RISK_PROMPT_TEMPLATE.format(
+            fileName=file_name, fileType=file_type, fileSize=f"{file_size:.2f}"
+        )
+
+        payload = {
+            "model": ZhipuAIService.RISK_MODEL,
+            "messages": [{"role": "user", "content": prompt}],
+            "stream": False,
+            "max_tokens": 2048,
+            "temperature": 0.6,
+        }
+
+        headers = {
+            "Content-Type": "application/json",
+            "Authorization": f"Bearer {settings.ZHIPU_API_KEY}",
+        }
+
+        try:
+            async with httpx.AsyncClient(timeout=60.0) as client:
+                response = await client.post(
+                    ZhipuAIService.ZHIPU_API_URL, json=payload, headers=headers
+                )
+                response.raise_for_status()
+                data = response.json()
+
+            text = ZhipuAIService._extract_assistant_text_from_response(data)
+            json_str = ZhipuAIService._extract_json_from_model_text(text)
+
+            if json_str:
+                import json
+
+                try:
+                    return json.loads(json_str)
+                except json.JSONDecodeError:
+                    pass
+
+            return {
+                "riskLevel": "unknown",
+                "riskType": "unknown",
+                "description": text,
+                "severity": 0,
+                "suggestions": [],
+                "affectedRegions": [],
+            }
+
+        except httpx.HTTPStatusError as e:
+            logger.error(f"智谱AI分析失败: HTTP {e.response.status_code} - {e.response.text}")
+            raise ValueError(f"API调用失败: {e.response.status_code}")
+        except Exception as e:
+            logger.error(f"智谱AI分析失败: {str(e)}")
+            raise
+
+    @staticmethod
+    async def generate_trend_script(
+        item: Dict[str, Any], thinking_enabled: bool = False
+    ) -> str:
+        if not settings.ZHIPU_API_KEY:
+            raise ValueError("智谱API Key未配置")
+
+        prompt = ZhipuAIService._build_trend_script_prompt(item)
+
+        payload = {
+            "model": ZhipuAIService.TREND_MODEL,
+            "messages": [{"role": "user", "content": prompt}],
+            "thinking": {"type": "enabled" if thinking_enabled else "disabled"},
+            "stream": False,
+            "max_tokens": 2048,
+            "temperature": 0.6,
+        }
+
+        headers = {
+            "Content-Type": "application/json",
+            "Authorization": f"Bearer {settings.ZHIPU_API_KEY}",
+        }
+
+        try:
+            async with httpx.AsyncClient(timeout=60.0) as client:
+                response = await client.post(
+                    ZhipuAIService.ZHIPU_API_URL, json=payload, headers=headers
+                )
+                response.raise_for_status()
+                data = response.json()
+
+            text = ZhipuAIService._extract_assistant_text_from_response(data)
+
+            request_id = data.get("request_id") or data.get("id") or ""
+            usage = data.get("usage", {})
+            usage_str = (
+                f"prompt={usage.get('prompt_tokens')}, completion={usage.get('completion_tokens')}, total={usage.get('total_tokens')}"
+                if usage
+                else ""
+            )
+            meta_note = ""
+            if request_id or usage_str:
+                meta_note = f"\n\n---\n> debug: {f'request_id={request_id}' if request_id else ''}{(' | ' if request_id and usage_str else '')}{usage_str}"
+
+            return text + meta_note
+
+        except httpx.HTTPStatusError as e:
+            logger.error(f"智谱AI脚本生成失败: HTTP {e.response.status_code} - {e.response.text}")
+            raise ValueError(f"API调用失败: {e.response.status_code}")
+        except Exception as e:
+            logger.error(f"智谱AI脚本生成失败: {str(e)}")
+            raise
+
+
+zhipu_service = ZhipuAIService()
