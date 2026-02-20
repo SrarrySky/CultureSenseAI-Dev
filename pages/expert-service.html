@@ -1,0 +1,851 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>专家服务中心 | CultureSense AI</title>
+
+  <script src="https://unpkg.com/vue@3.3.4/dist/vue.global.prod.js"></script>
+  <link href="https://unpkg.com/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet">
+
+  <style>
+    :root {
+      --primary-blue: #006EFF;
+      --primary-hover: #005BCB;
+      --bg-body: #F2F3F5;
+      --bg-sidebar: #1E222D;
+      --text-main: #181818;
+      --text-sub: #5E6978;
+      --border-light: #E5E6EB;
+      --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.06);
+      --success: #00A854;
+      --warning: #B76E00;
+      --danger: #E02020;
+    }
+
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: var(--bg-body); color: var(--text-main);
+    }
+    * { box-sizing: border-box; }
+
+    #app { display: flex; width: 100%; height: 100%; }
+
+    .sidebar {
+      width: 240px; background: var(--bg-sidebar); color: #fff;
+      display: flex; flex-direction: column; flex-shrink: 0;
+    }
+    .brand {
+      height: 56px; display: flex; align-items: center; padding: 0 20px;
+      font-weight: 600; font-size: 16px; background: rgba(0,0,0,0.2);
+    }
+    .brand img { width: 24px; height: 24px; margin-right: 10px; border-radius: 50%; }
+    .menu { flex: 1; padding: 12px 0; overflow-y: auto; }
+    .menu-category {
+      padding: 16px 20px 8px; font-size: 12px; color: #8994A6;
+      font-weight: 600; text-transform: uppercase;
+    }
+    .menu-item {
+      padding: 10px 20px; cursor: pointer; display: flex; align-items: center; gap: 10px;
+      color: #C1C6C8; font-size: 13px; border-left: 3px solid transparent; transition: all 0.2s;
+    }
+    .menu-item:hover { background: rgba(255,255,255,0.08); color: #fff; }
+    .menu-item.active { background: var(--primary-blue); color: #fff; border-left-color: #fff; }
+
+    .main-wrapper { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+    .header {
+      height: 56px; background: #fff; border-bottom: 1px solid var(--border-light);
+      display: flex; align-items: center; justify-content: space-between; padding: 0 24px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.03);
+    }
+    .content { flex: 1; overflow-y: auto; padding: 20px; }
+
+    .card {
+      background: #fff; border: 1px solid var(--border-light); border-radius: 2px;
+      padding: 20px; margin-bottom: 16px;
+      box-shadow: var(--shadow-card);
+    }
+    .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid #F2F3F5; }
+    .card-title { font-weight: 600; font-size: 15px; color: #181818; display: flex; align-items: center; gap: 8px; border-left: 3px solid var(--primary-blue); padding-left: 10px; }
+
+    .btn {
+      padding: 0 16px; height: 32px; border-radius: 2px; border: 1px solid #DCDCDC;
+      background: #fff; cursor: pointer; font-size: 12px; display: inline-flex; align-items: center; gap: 6px;
+      transition: all 0.2s; color: #333;
+    }
+    .btn:hover { border-color: #999; color: #000; }
+    .btn-primary { background: var(--primary-blue); color: white; border: none; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-success { background: var(--success); color: white; border: none; }
+    .btn-warning { background: var(--warning); color: white; border: none; }
+    .btn-sm { height: 28px; padding: 0 12px; font-size: 11px; }
+
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+
+    .stat-card { padding: 16px; background: #fff; border: 1px solid var(--border-light); border-radius: 4px; text-align: center; }
+    .stat-value { font-size: 28px; font-weight: 600; color: #181818; }
+    .stat-label { font-size: 12px; color: #5E6978; margin-top: 4px; }
+
+    .expert-card {
+      background: #fff; border: 1px solid var(--border-light); border-radius: 4px;
+      padding: 16px; transition: all 0.2s;
+    }
+    .expert-card:hover { box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
+    .expert-avatar {
+      width: 64px; height: 64px; border-radius: 50%; background: #E0EAFF;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 24px; font-weight: 600; color: var(--primary-blue);
+      margin: 0 auto 12px;
+    }
+    .expert-name { font-size: 15px; font-weight: 600; text-align: center; margin-bottom: 4px; }
+    .expert-title { font-size: 12px; color: #666; text-align: center; margin-bottom: 12px; }
+    .expert-status { display: flex; align-items: center; justify-content: center; gap: 6px; margin-bottom: 12px; }
+    .status-dot { width: 8px; height: 8px; border-radius: 50%; }
+    .status-online { background: var(--success); }
+    .status-busy { background: var(--warning); }
+    .status-offline { background: #999; }
+    .status-away { background: #666; }
+    .expert-stats { display: flex; justify-content: space-around; padding-top: 12px; border-top: 1px solid #F2F3F5; }
+    .expert-stat { text-align: center; }
+    .expert-stat-value { font-size: 16px; font-weight: 600; }
+    .expert-stat-label { font-size: 11px; color: #999; }
+
+    .specialty-tag {
+      display: inline-block; padding: 2px 8px; background: #F2F3F5;
+      border-radius: 2px; font-size: 11px; margin: 2px;
+    }
+
+    .data-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    .data-table th { text-align: left; padding: 12px 16px; background: #F7F8FA; color: #5E6978; font-weight: 600; border-bottom: 1px solid var(--border-light); }
+    .data-table td { padding: 12px 16px; border-bottom: 1px solid var(--border-light); }
+    .data-table tr:hover td { background: #FAFBFC; }
+
+    .badge { padding: 2px 8px; border-radius: 2px; font-size: 11px; font-weight: 600; }
+    .badge-online { background: #E8FFEA; color: #00A854; }
+    .badge-busy { background: #FFF7E6; color: #B76E00; }
+    .badge-offline { background: #F2F3F5; color: #5E6978; }
+    .badge-away { background: #E5E6EB; color: #666; }
+
+    .waiting-item {
+      padding: 12px; border: 1px solid var(--border-light); border-radius: 4px;
+      margin-bottom: 8px; background: #fff;
+    }
+    .waiting-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .waiting-user { font-weight: 500; font-size: 13px; }
+    .waiting-time { font-size: 11px; color: #999; }
+    .waiting-subject { font-size: 12px; color: #666; margin-bottom: 8px; }
+    .waiting-actions { display: flex; gap: 8px; }
+
+    .session-item {
+      padding: 12px; border: 1px solid var(--border-light); border-radius: 4px;
+      margin-bottom: 8px; background: #fff;
+    }
+    .session-active { border-left: 3px solid var(--success); }
+    .session-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .session-no { font-size: 12px; color: var(--primary-blue); font-weight: 500; }
+    .session-status { font-size: 11px; }
+
+    .profile-section { padding: 16px; background: #F9FAFB; border-radius: 4px; margin-bottom: 16px; }
+    .profile-row { display: flex; margin-bottom: 12px; }
+    .profile-label { width: 100px; font-size: 13px; color: #666; }
+    .profile-value { flex: 1; font-size: 13px; }
+
+    .form-group { margin-bottom: 16px; }
+    .form-label { display: block; font-size: 13px; color: #333; margin-bottom: 6px; font-weight: 500; }
+    .form-input {
+      width: 100%; height: 36px; padding: 0 12px; border: 1px solid var(--border-light);
+      border-radius: 2px; font-size: 13px; transition: border-color 0.2s;
+    }
+    .form-input:focus { outline: none; border-color: var(--primary-blue); }
+    .form-textarea { height: 80px; padding: 12px; resize: vertical; }
+
+    .empty-state { text-align: center; padding: 40px 20px; color: #999; }
+    .empty-state i { font-size: 48px; color: #DDD; margin-bottom: 16px; }
+
+    .rating-stars { color: #FFB800; }
+    .rating-stars i { margin-right: 2px; }
+
+    .notification-badge {
+      position: absolute; top: -4px; right: -4px; width: 16px; height: 16px;
+      background: var(--danger); color: #fff; border-radius: 50%;
+      font-size: 10px; display: flex; align-items: center; justify-content: center;
+    }
+  </style>
+</head>
+<body>
+<div id="app">
+  <div class="sidebar">
+    <div class="brand">
+      <img src="/static/images/CultureSenseAI.jpg" alt="">
+      CultureSense
+    </div>
+    <div class="menu">
+      <div class="menu-category">专家服务</div>
+      <div class="menu-item" :class="{active: currentView === 'dashboard'}" @click="currentView = 'dashboard'">
+        <i class="ri-dashboard-line"></i> 工作台
+      </div>
+      <div class="menu-item" :class="{active: currentView === 'waiting'}" @click="currentView = 'waiting'" style="position: relative;">
+        <i class="ri-user-add-line"></i> 等待队列
+        <span v-if="waitingCount > 0" class="notification-badge">{{ waitingCount }}</span>
+      </div>
+      <div class="menu-item" :class="{active: currentView === 'sessions'}" @click="currentView = 'sessions'">
+        <i class="ri-chat-3-line"></i> 我的会话
+      </div>
+      <div class="menu-item" :class="{active: currentView === 'tickets'}" @click="currentView = 'tickets'">
+        <i class="ri-ticket-line"></i> 分配工单
+      </div>
+      <div class="menu-category">设置</div>
+      <div class="menu-item" :class="{active: currentView === 'profile'}" @click="currentView = 'profile'">
+        <i class="ri-user-settings-line"></i> 个人设置
+      </div>
+      <div class="menu-category">快捷入口</div>
+      <div class="menu-item" @click="goToTickets">
+        <i class="ri-file-list-3-line"></i> 工单系统
+      </div>
+      <div class="menu-item" @click="goToDashboard">
+        <i class="ri-home-line"></i> 返回控制台
+      </div>
+    </div>
+  </div>
+
+  <div class="main-wrapper">
+    <div class="header">
+      <div style="font-size: 14px; color: #666;">
+        <span style="color: #999;">专家服务 /</span> {{ viewTitles[currentView] }}
+      </div>
+      <div style="display: flex; gap: 12px; align-items: center;">
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <span style="font-size: 12px; color: #666;">状态:</span>
+          <select class="form-input" style="width: 100px; height: 28px;" v-model="myStatus" @change="updateMyStatus">
+            <option value="online">在线</option>
+            <option value="busy">忙碌</option>
+            <option value="away">离开</option>
+            <option value="offline">离线</option>
+          </select>
+        </div>
+        <button class="btn btn-primary" @click="refreshData">
+          <i class="ri-refresh-line"></i> 刷新
+        </button>
+      </div>
+    </div>
+
+    <div class="content">
+      <!-- 工作台 -->
+      <div v-if="currentView === 'dashboard'">
+        <div class="grid-4">
+          <div class="stat-card">
+            <div class="stat-value">{{ stats.totalSessions }}</div>
+            <div class="stat-label">今日会话</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value" style="color: var(--success);">{{ stats.activeSessions }}</div>
+            <div class="stat-label">进行中</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value" style="color: var(--warning);">{{ waitingCount }}</div>
+            <div class="stat-label">等待中</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value">{{ stats.avgRating || '-' }}</div>
+            <div class="stat-label">平均评分</div>
+          </div>
+        </div>
+
+        <div class="grid-2" style="margin-top: 16px;">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">等待接入的会话</div>
+              <button class="btn btn-sm btn-primary" @click="currentView = 'waiting'">查看全部</button>
+            </div>
+            <div v-if="waitingSessions.length === 0" class="empty-state" style="padding: 30px;">
+              <i class="ri-checkbox-circle-line" style="font-size: 32px; color: var(--success);"></i>
+              <p>暂无等待中的会话</p>
+            </div>
+            <div v-else>
+              <div class="waiting-item" v-for="session in waitingSessions.slice(0, 3)" :key="session.id">
+                <div class="waiting-header">
+                  <span class="waiting-user">{{ session.user_name }}</span>
+                  <span class="waiting-time">{{ formatTime(session.created_at) }}</span>
+                </div>
+                <div class="waiting-subject">{{ session.subject || '无主题' }}</div>
+                <div class="waiting-actions">
+                  <button class="btn btn-sm btn-success" @click="acceptSession(session.id)">接入</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">进行中的会话</div>
+              <button class="btn btn-sm btn-primary" @click="currentView = 'sessions'">查看全部</button>
+            </div>
+            <div v-if="activeSessions.length === 0" class="empty-state" style="padding: 30px;">
+              <i class="ri-chat-off-line" style="font-size: 32px;"></i>
+              <p>暂无进行中的会话</p>
+            </div>
+            <div v-else>
+              <div class="session-item session-active" v-for="session in activeSessions.slice(0, 3)" :key="session.id">
+                <div class="session-header">
+                  <span class="session-no">{{ session.session_no }}</span>
+                  <span class="badge badge-online">进行中</span>
+                </div>
+                <div style="font-size: 12px; color: #666;">{{ session.user_name }} - {{ session.subject || '无主题' }}</div>
+                <div style="margin-top: 8px;">
+                  <button class="btn btn-sm btn-primary" @click="goToChat(session.id)">进入会话</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top: 16px;">
+          <div class="card-header">
+            <div class="card-title">分配给我的工单</div>
+            <button class="btn btn-sm btn-primary" @click="currentView = 'tickets'">查看全部</button>
+          </div>
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>工单号</th>
+                <th>标题</th>
+                <th>优先级</th>
+                <th>状态</th>
+                <th>创建时间</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="ticket in myTickets.slice(0, 5)" :key="ticket.id">
+                <td>{{ ticket.ticket_no }}</td>
+                <td>{{ ticket.title }}</td>
+                <td><span class="badge" :class="'badge-' + ticket.priority">{{ priorityLabels[ticket.priority] }}</span></td>
+                <td><span class="badge" :class="'badge-' + ticket.status">{{ statusLabels[ticket.status] }}</span></td>
+                <td>{{ formatDate(ticket.created_at) }}</td>
+                <td><button class="btn btn-sm btn-text" @click="viewTicket(ticket)">处理</button></td>
+              </tr>
+            </tbody>
+          </table>
+          <div v-if="myTickets.length === 0" class="empty-state" style="padding: 30px;">
+            <p>暂无分配的工单</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 等待队列 -->
+      <div v-if="currentView === 'waiting'">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">等待接入的会话 ({{ waitingSessions.length }})</div>
+            <button class="btn btn-sm btn-primary" @click="loadWaitingSessions">
+              <i class="ri-refresh-line"></i> 刷新
+            </button>
+          </div>
+          <div v-if="waitingSessions.length === 0" class="empty-state">
+            <i class="ri-checkbox-circle-line" style="color: var(--success);"></i>
+            <p>暂无等待中的会话</p>
+          </div>
+          <div v-else>
+            <div class="waiting-item" v-for="session in waitingSessions" :key="session.id">
+              <div class="waiting-header">
+                <span class="waiting-user">
+                  <i class="ri-user-line"></i> {{ session.user_name }}
+                  <span style="font-size: 11px; color: #999; margin-left: 8px;">{{ session.enterprise_name }}</span>
+                </span>
+                <span class="waiting-time">等待 {{ getWaitingTime(session.created_at) }}</span>
+              </div>
+              <div class="waiting-subject">
+                <span v-if="session.category" class="specialty-tag">{{ session.category }}</span>
+                {{ session.subject || '无主题' }}
+              </div>
+              <div class="waiting-actions">
+                <button class="btn btn-sm btn-success" @click="acceptSession(session.id)">
+                  <i class="ri-user-add-line"></i> 接入会话
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 我的会话 -->
+      <div v-if="currentView === 'sessions'">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">我的会话</div>
+            <div style="display: flex; gap: 8px;">
+              <select class="form-input" style="width: 120px; height: 28px;" v-model="sessionFilter" @change="loadMySessions">
+                <option value="">全部</option>
+                <option value="active">进行中</option>
+                <option value="ended">已结束</option>
+              </select>
+            </div>
+          </div>
+          <div v-if="mySessions.length === 0" class="empty-state">
+            <i class="ri-chat-off-line"></i>
+            <p>暂无会话记录</p>
+          </div>
+          <div v-else>
+            <div class="session-item" :class="{'session-active': s.status === 'active'}" v-for="s in mySessions" :key="s.id">
+              <div class="session-header">
+                <span class="session-no">{{ s.session_no }}</span>
+                <span class="badge" :class="'badge-' + s.status">{{ statusLabels[s.status] || s.status }}</span>
+              </div>
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 8px;">
+                <div>
+                  <span style="font-size: 13px;">{{ s.user_name }}</span>
+                  <span style="font-size: 11px; color: #999; margin-left: 8px;">{{ s.enterprise_name }}</span>
+                </div>
+                <div style="font-size: 11px; color: #999;">
+                  {{ formatDate(s.created_at) }}
+                  <span v-if="s.duration_seconds"> · {{ formatDuration(s.duration_seconds) }}</span>
+                </div>
+              </div>
+              <div style="margin-top: 8px;">
+                <button v-if="s.status === 'active'" class="btn btn-sm btn-primary" @click="goToChat(s.id)">进入会话</button>
+                <button v-if="s.status === 'active'" class="btn btn-sm" @click="endSession(s.id)">结束会话</button>
+                <button v-if="s.status === 'ended'" class="btn btn-sm btn-text" @click="viewSessionHistory(s)">查看记录</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 分配工单 -->
+      <div v-if="currentView === 'tickets'">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">分配给我的工单</div>
+          </div>
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>工单号</th>
+                <th>标题</th>
+                <th>类别</th>
+                <th>优先级</th>
+                <th>状态</th>
+                <th>创建时间</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="ticket in myTickets" :key="ticket.id">
+                <td>{{ ticket.ticket_no }}</td>
+                <td>{{ ticket.title }}</td>
+                <td>{{ categoryLabels[ticket.category] }}</td>
+                <td><span class="badge" :class="'badge-' + ticket.priority">{{ priorityLabels[ticket.priority] }}</span></td>
+                <td><span class="badge" :class="'badge-' + ticket.status">{{ statusLabels[ticket.status] }}</span></td>
+                <td>{{ formatDate(ticket.created_at) }}</td>
+                <td>
+                  <button class="btn btn-sm btn-text" @click="viewTicket(ticket)">查看</button>
+                  <button class="btn btn-sm btn-text" @click="updateTicketStatus(ticket.id, 'in_progress')" v-if="ticket.status === 'open'">处理</button>
+                  <button class="btn btn-sm btn-text" @click="updateTicketStatus(ticket.id, 'resolved')" v-if="ticket.status === 'in_progress'">解决</button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+          <div v-if="myTickets.length === 0" class="empty-state">
+            <i class="ri-inbox-line"></i>
+            <p>暂无分配的工单</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 个人设置 -->
+      <div v-if="currentView === 'profile'">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">专家信息</div>
+          </div>
+          <div v-if="expertProfile" class="profile-section">
+            <div class="profile-row">
+              <span class="profile-label">姓名:</span>
+              <span class="profile-value">{{ expertProfile.name }}</span>
+            </div>
+            <div class="profile-row">
+              <span class="profile-label">职称:</span>
+              <span class="profile-value">{{ expertProfile.title }}</span>
+            </div>
+            <div class="profile-row">
+              <span class="profile-label">专业领域:</span>
+              <span class="profile-value">
+                <span class="specialty-tag" v-for="s in expertProfile.specialties" :key="s">{{ s }}</span>
+              </span>
+            </div>
+            <div class="profile-row">
+              <span class="profile-label">当前状态:</span>
+              <span class="profile-value">
+                <span class="badge" :class="'badge-' + expertProfile.status">{{ statusLabels[expertProfile.status] }}</span>
+              </span>
+            </div>
+            <div class="profile-row">
+              <span class="profile-label">当前会话:</span>
+              <span class="profile-value">{{ expertProfile.current_sessions }} / {{ expertProfile.max_concurrent_sessions }}</span>
+            </div>
+            <div class="profile-row">
+              <span class="profile-label">已解决工单:</span>
+              <span class="profile-value">{{ expertProfile.total_tickets_resolved }}</span>
+            </div>
+            <div class="profile-row">
+              <span class="profile-label">平均评分:</span>
+              <span class="profile-value">
+                <span v-if="expertProfile.avg_rating" class="rating-stars">
+                  <i class="ri-star-fill" v-for="i in Math.round(expertProfile.avg_rating)" :key="i"></i>
+                </span>
+                <span v-else>-</span>
+                <span v-if="expertProfile.avg_rating" style="margin-left: 8px; color: #666;">({{ expertProfile.total_ratings }} 评价)</span>
+              </span>
+            </div>
+          </div>
+          <div v-else class="empty-state">
+            <i class="ri-user-unfollow-line"></i>
+            <p>您还不是专家，请联系管理员开通权限</p>
+          </div>
+        </div>
+
+        <div class="card" v-if="expertProfile">
+          <div class="card-header">
+            <div class="card-title">修改信息</div>
+          </div>
+          <form @submit.prevent="updateProfile">
+            <div class="grid-2">
+              <div class="form-group">
+                <label class="form-label">姓名</label>
+                <input type="text" class="form-input" v-model="editProfile.name">
+              </div>
+              <div class="form-group">
+                <label class="form-label">职称</label>
+                <input type="text" class="form-input" v-model="editProfile.title">
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">专业领域 (逗号分隔)</label>
+              <input type="text" class="form-input" v-model="editProfile.specialtiesStr" placeholder="如: 技术, 业务, 合规">
+            </div>
+            <div class="form-group">
+              <label class="form-label">个人简介</label>
+              <textarea class="form-input form-textarea" v-model="editProfile.bio"></textarea>
+            </div>
+            <div class="form-group">
+              <label class="form-label">最大并发会话数</label>
+              <input type="number" class="form-input" v-model="editProfile.max_concurrent_sessions" min="1" max="20">
+            </div>
+            <div style="display: flex; justify-content: flex-end;">
+              <button type="submit" class="btn btn-primary">保存修改</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const { createApp, ref, computed, onMounted, watch } = Vue;
+
+createApp({
+  setup() {
+    const currentView = ref('dashboard');
+    const viewTitles = {
+      dashboard: '工作台',
+      waiting: '等待队列',
+      sessions: '我的会话',
+      tickets: '分配工单',
+      profile: '个人设置'
+    };
+
+    const statusLabels = {
+      online: '在线',
+      busy: '忙碌',
+      offline: '离线',
+      away: '离开',
+      active: '进行中',
+      waiting: '等待中',
+      ended: '已结束',
+      open: '待处理',
+      in_progress: '处理中',
+      resolved: '已解决',
+      closed: '已关闭'
+    };
+
+    const priorityLabels = {
+      low: '低',
+      medium: '中',
+      high: '高',
+      urgent: '紧急'
+    };
+
+    const categoryLabels = {
+      technical: '技术问题',
+      business: '业务咨询',
+      feature: '功能建议',
+      complaint: '投诉反馈',
+      consultation: '咨询服务',
+      other: '其他'
+    };
+
+    const myStatus = ref('online');
+    const expertProfile = ref(null);
+    const editProfile = ref({
+      name: '',
+      title: '',
+      specialtiesStr: '',
+      bio: '',
+      max_concurrent_sessions: 5
+    });
+
+    const stats = ref({
+      totalSessions: 0,
+      activeSessions: 0,
+      avgRating: null
+    });
+
+    const waitingSessions = ref([]);
+    const waitingCount = computed(() => waitingSessions.value.length);
+    const activeSessions = ref([]);
+    const mySessions = ref([]);
+    const sessionFilter = ref('');
+    const myTickets = ref([]);
+
+    const apiBase = '/api/v1';
+
+    const getAuthHeaders = () => {
+      const token = localStorage.getItem('token');
+      return {
+        'Content-Type': 'application/json',
+        'Authorization': token ? `Bearer ${token}` : ''
+      };
+    };
+
+    const loadExpertProfile = async () => {
+      try {
+        const res = await fetch(`${apiBase}/experts/me`, {
+          headers: getAuthHeaders()
+        });
+        if (res.ok) {
+          expertProfile.value = await res.json();
+          myStatus.value = expertProfile.value.status;
+          editProfile.value = {
+            name: expertProfile.value.name,
+            title: expertProfile.value.title,
+            specialtiesStr: expertProfile.value.specialties?.join(', ') || '',
+            bio: expertProfile.value.bio || '',
+            max_concurrent_sessions: expertProfile.value.max_concurrent_sessions
+          };
+        }
+      } catch (e) {
+        console.error('加载专家信息失败:', e);
+      }
+    };
+
+    const updateMyStatus = async () => {
+      try {
+        await fetch(`${apiBase}/experts/me/status/${myStatus.value}`, {
+          method: 'PUT',
+          headers: getAuthHeaders()
+        });
+      } catch (e) {
+        console.error('更新状态失败:', e);
+      }
+    };
+
+    const loadWaitingSessions = async () => {
+      try {
+        const res = await fetch(`${apiBase}/live-support/waiting`, {
+          headers: getAuthHeaders()
+        });
+        if (res.ok) {
+          const data = await res.json();
+          waitingSessions.value = data.items || [];
+        }
+      } catch (e) {
+        console.error('加载等待队列失败:', e);
+      }
+    };
+
+    const loadMySessions = async () => {
+      try {
+        const params = sessionFilter.value ? `?status=${sessionFilter.value}` : '';
+        const res = await fetch(`${apiBase}/live-support/${params}`, {
+          headers: getAuthHeaders()
+        });
+        if (res.ok) {
+          const data = await res.json();
+          mySessions.value = data.items || [];
+          activeSessions.value = mySessions.value.filter(s => s.status === 'active');
+        }
+      } catch (e) {
+        console.error('加载会话列表失败:', e);
+      }
+    };
+
+    const loadMyTickets = async () => {
+      try {
+        const res = await fetch(`${apiBase}/tickets/?page=1&page_size=20`, {
+          headers: getAuthHeaders()
+        });
+        if (res.ok) {
+          const data = await res.json();
+          myTickets.value = (data.items || []).filter(t => t.assigned_expert_id === expertProfile.value?.id);
+        }
+      } catch (e) {
+        console.error('加载工单失败:', e);
+      }
+    };
+
+    const acceptSession = async (sessionId) => {
+      try {
+        const res = await fetch(`${apiBase}/live-support/${sessionId}/accept`, {
+          method: 'POST',
+          headers: getAuthHeaders()
+        });
+        if (res.ok) {
+          alert('已接入会话');
+          loadWaitingSessions();
+          loadMySessions();
+          loadExpertProfile();
+        } else {
+          const err = await res.json();
+          alert('接入失败: ' + (err.detail || JSON.stringify(err)));
+        }
+      } catch (e) {
+        alert('接入失败: ' + e.message);
+      }
+    };
+
+    const endSession = async (sessionId) => {
+      if (!confirm('确定要结束该会话吗？')) return;
+      try {
+        const res = await fetch(`${apiBase}/live-support/${sessionId}/end`, {
+          method: 'POST',
+          headers: getAuthHeaders()
+        });
+        if (res.ok) {
+          loadMySessions();
+          loadExpertProfile();
+        }
+      } catch (e) {
+        alert('结束失败: ' + e.message);
+      }
+    };
+
+    const goToChat = (sessionId) => {
+      window.location.href = `/pages/live-support.html?session=${sessionId}`;
+    };
+
+    const viewSessionHistory = (session) => {
+      window.location.href = `/pages/live-support.html?session=${session.id}&view=history`;
+    };
+
+    const viewTicket = (ticket) => {
+      window.location.href = `/pages/tickets.html?id=${ticket.id}`;
+    };
+
+    const updateTicketStatus = async (ticketId, status) => {
+      try {
+        const res = await fetch(`${apiBase}/tickets/${ticketId}/status/${status}`, {
+          method: 'POST',
+          headers: getAuthHeaders()
+        });
+        if (res.ok) {
+          loadMyTickets();
+        }
+      } catch (e) {
+        alert('更新失败: ' + e.message);
+      }
+    };
+
+    const updateProfile = async () => {
+      try {
+        const data = {
+          name: editProfile.value.name,
+          title: editProfile.value.title,
+          specialties: editProfile.value.specialtiesStr.split(',').map(s => s.trim()).filter(s => s),
+          bio: editProfile.value.bio,
+          max_concurrent_sessions: editProfile.value.max_concurrent_sessions
+        };
+        const res = await fetch(`${apiBase}/experts/me`, {
+          method: 'PUT',
+          headers: getAuthHeaders(),
+          body: JSON.stringify(data)
+        });
+        if (res.ok) {
+          alert('保存成功');
+          loadExpertProfile();
+        }
+      } catch (e) {
+        alert('保存失败: ' + e.message);
+      }
+    };
+
+    const refreshData = () => {
+      loadExpertProfile();
+      loadWaitingSessions();
+      loadMySessions();
+      loadMyTickets();
+    };
+
+    const formatDate = (dateStr) => {
+      if (!dateStr) return '';
+      const d = new Date(dateStr);
+      return `${d.getMonth()+1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`;
+    };
+
+    const formatTime = (dateStr) => {
+      if (!dateStr) return '';
+      const d = new Date(dateStr);
+      return `${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`;
+    };
+
+    const getWaitingTime = (dateStr) => {
+      if (!dateStr) return '';
+      const diff = Math.floor((Date.now() - new Date(dateStr)) / 60000);
+      if (diff < 1) return '刚刚';
+      if (diff < 60) return `${diff}分钟`;
+      return `${Math.floor(diff/60)}小时${diff%60}分钟`;
+    };
+
+    const formatDuration = (seconds) => {
+      if (!seconds) return '';
+      const m = Math.floor(seconds / 60);
+      const s = seconds % 60;
+      return `${m}分${s}秒`;
+    };
+
+    const goToTickets = () => window.location.href = '/pages/tickets.html';
+    const goToDashboard = () => window.location.href = '/pages/CultureSenseAI.html';
+
+    watch(currentView, (v) => {
+      if (v === 'waiting') loadWaitingSessions();
+      if (v === 'sessions') loadMySessions();
+      if (v === 'tickets') loadMyTickets();
+      if (v === 'profile') loadExpertProfile();
+    });
+
+    onMounted(() => {
+      loadExpertProfile();
+      loadWaitingSessions();
+      loadMySessions();
+      loadMyTickets();
+    });
+
+    return {
+      currentView, viewTitles,
+      statusLabels, priorityLabels, categoryLabels,
+      myStatus, expertProfile, editProfile,
+      stats, waitingSessions, waitingCount, activeSessions, mySessions, sessionFilter, myTickets,
+      loadExpertProfile, updateMyStatus, loadWaitingSessions, loadMySessions, loadMyTickets,
+      acceptSession, endSession, goToChat, viewSessionHistory, viewTicket, updateTicketStatus,
+      updateProfile, refreshData,
+      formatDate, formatTime, getWaitingTime, formatDuration,
+      goToTickets, goToDashboard
+    };
+  }
+}).mount('#app');
+</script>
+</body>
+</html>

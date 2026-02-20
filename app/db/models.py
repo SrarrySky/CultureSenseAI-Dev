@@ -163,3 +163,202 @@ class EnterpriseDashboard(Base):
     updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
     
     enterprise = relationship("Enterprise", back_populates="dashboard")
+
+
+class TicketStatus(str, enum.Enum):
+    OPEN = "open"
+    IN_PROGRESS = "in_progress"
+    WAITING = "waiting"
+    RESOLVED = "resolved"
+    CLOSED = "closed"
+
+
+class TicketPriority(str, enum.Enum):
+    LOW = "low"
+    MEDIUM = "medium"
+    HIGH = "high"
+    URGENT = "urgent"
+
+
+class TicketCategory(str, enum.Enum):
+    TECHNICAL = "technical"
+    BUSINESS = "business"
+    FEATURE = "feature"
+    COMPLAINT = "complaint"
+    CONSULTATION = "consultation"
+    OTHER = "other"
+
+
+class Ticket(Base):
+    __tablename__ = "tickets"
+    
+    id = Column(Integer, primary_key=True, index=True)
+    ticket_no = Column(String(20), unique=True, index=True, nullable=False)
+    title = Column(String(200), nullable=False)
+    description = Column(Text, nullable=False)
+    category = Column(String(20), index=True, nullable=False)
+    priority = Column(String(20), default=TicketPriority.MEDIUM.value, index=True, nullable=False)
+    status = Column(String(20), default=TicketStatus.OPEN.value, index=True, nullable=False)
+    
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False)
+    enterprise_id = Column(Integer, ForeignKey("enterprises.id", ondelete="CASCADE"), index=True, nullable=False)
+    assigned_expert_id = Column(Integer, ForeignKey("experts.id", ondelete="SET NULL"), index=True, nullable=True)
+    
+    attachments = Column(JSON, default=list)
+    tags = Column(JSON, default=list)
+    
+    first_response_at = Column(DateTime(timezone=True), nullable=True)
+    resolved_at = Column(DateTime(timezone=True), nullable=True)
+    closed_at = Column(DateTime(timezone=True), nullable=True)
+    
+    satisfaction_rating = Column(Integer, nullable=True)
+    satisfaction_comment = Column(Text, nullable=True)
+    
+    is_deleted = Column(Boolean, default=False, index=True, nullable=False)
+    deleted_at = Column(DateTime(timezone=True), nullable=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+    
+    user = relationship("User", foreign_keys=[user_id])
+    enterprise = relationship("Enterprise", foreign_keys=[enterprise_id])
+    assigned_expert = relationship("Expert", foreign_keys=[assigned_expert_id])
+    messages = relationship("TicketMessage", back_populates="ticket", cascade="all, delete-orphan")
+    
+    __table_args__ = (
+        Index('ix_tickets_enterprise_status', 'enterprise_id', 'status'),
+        Index('ix_tickets_user_status', 'user_id', 'status'),
+        Index('ix_tickets_expert_status', 'assigned_expert_id', 'status'),
+        Index('ix_tickets_priority_created', 'priority', 'created_at'),
+    )
+
+
+class TicketMessage(Base):
+    __tablename__ = "ticket_messages"
+    
+    id = Column(Integer, primary_key=True, index=True)
+    ticket_id = Column(Integer, ForeignKey("tickets.id", ondelete="CASCADE"), index=True, nullable=False)
+    sender_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False)
+    sender_type = Column(String(20), nullable=False)
+    content = Column(Text, nullable=False)
+    attachments = Column(JSON, default=list)
+    is_internal = Column(Boolean, default=False, nullable=False)
+    created_at = Column(DateTime(timezone=True), server_default=func.now(), index=True)
+    
+    ticket = relationship("Ticket", back_populates="messages")
+    sender = relationship("User", foreign_keys=[sender_id])
+    
+    __table_args__ = (
+        Index('ix_ticket_messages_ticket_created', 'ticket_id', 'created_at'),
+    )
+
+
+class ExpertStatus(str, enum.Enum):
+    ONLINE = "online"
+    BUSY = "busy"
+    OFFLINE = "offline"
+    AWAY = "away"
+
+
+class ExpertSpecialty(str, enum.Enum):
+    TECHNICAL = "technical"
+    BUSINESS = "business"
+    COMPLIANCE = "compliance"
+    HR = "hr"
+    FINANCE = "finance"
+    GENERAL = "general"
+
+
+class Expert(Base):
+    __tablename__ = "experts"
+    
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), unique=True, index=True, nullable=False)
+    name = Column(String(50), nullable=False)
+    title = Column(String(100), nullable=False)
+    specialties = Column(JSON, default=list)
+    bio = Column(Text, nullable=True)
+    avatar = Column(String(255), nullable=True)
+    status = Column(String(20), default=ExpertStatus.OFFLINE.value, index=True, nullable=False)
+    
+    max_concurrent_sessions = Column(Integer, default=5, nullable=False)
+    current_sessions = Column(Integer, default=0, nullable=False)
+    
+    total_tickets_resolved = Column(Integer, default=0, nullable=False)
+    avg_rating = Column(Float, default=0.0, nullable=True)
+    total_ratings = Column(Integer, default=0, nullable=False)
+    
+    avg_response_time_minutes = Column(Float, default=0.0, nullable=True)
+    
+    is_active = Column(Boolean, default=True, index=True, nullable=False)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+    
+    user = relationship("User", foreign_keys=[user_id])
+    
+    __table_args__ = (
+        Index('ix_experts_status_active', 'status', 'is_active'),
+    )
+
+
+class LiveSupportSessionStatus(str, enum.Enum):
+    WAITING = "waiting"
+    ACTIVE = "active"
+    ENDED = "ended"
+    TIMEOUT = "timeout"
+
+
+class LiveSupportSession(Base):
+    __tablename__ = "live_support_sessions"
+    
+    id = Column(Integer, primary_key=True, index=True)
+    session_no = Column(String(20), unique=True, index=True, nullable=False)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False)
+    enterprise_id = Column(Integer, ForeignKey("enterprises.id", ondelete="CASCADE"), index=True, nullable=False)
+    expert_id = Column(Integer, ForeignKey("experts.id", ondelete="SET NULL"), index=True, nullable=True)
+    
+    status = Column(String(20), default=LiveSupportSessionStatus.WAITING.value, index=True, nullable=False)
+    subject = Column(String(200), nullable=True)
+    category = Column(String(20), index=True, nullable=True)
+    
+    started_at = Column(DateTime(timezone=True), nullable=True)
+    ended_at = Column(DateTime(timezone=True), nullable=True)
+    duration_seconds = Column(Integer, nullable=True)
+    
+    satisfaction_rating = Column(Integer, nullable=True)
+    satisfaction_comment = Column(Text, nullable=True)
+    
+    user_feedback = Column(Text, nullable=True)
+    
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+    
+    user = relationship("User", foreign_keys=[user_id])
+    enterprise = relationship("Enterprise", foreign_keys=[enterprise_id])
+    expert = relationship("Expert", foreign_keys=[expert_id])
+    messages = relationship("LiveSupportMessage", back_populates="session", cascade="all, delete-orphan")
+    
+    __table_args__ = (
+        Index('ix_live_sessions_user_status', 'user_id', 'status'),
+        Index('ix_live_sessions_expert_status', 'expert_id', 'status'),
+        Index('ix_live_sessions_enterprise_created', 'enterprise_id', 'created_at'),
+    )
+
+
+class LiveSupportMessage(Base):
+    __tablename__ = "live_support_messages"
+    
+    id = Column(Integer, primary_key=True, index=True)
+    session_id = Column(Integer, ForeignKey("live_support_sessions.id", ondelete="CASCADE"), index=True, nullable=False)
+    sender_id = Column(Integer, index=True, nullable=False)
+    sender_type = Column(String(20), nullable=False)
+    content = Column(Text, nullable=False)
+    message_type = Column(String(20), default="text", nullable=False)
+    attachments = Column(JSON, default=list)
+    is_read = Column(Boolean, default=False, index=True, nullable=False)
+    created_at = Column(DateTime(timezone=True), server_default=func.now(), index=True)
+    
+    session = relationship("LiveSupportSession", back_populates="messages")
+    
+    __table_args__ = (
+        Index('ix_live_messages_session_created', 'session_id', 'created_at'),
+    )

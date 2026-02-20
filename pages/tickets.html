@@ -1,0 +1,759 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>工单服务 | CultureSense AI</title>
+
+  <script src="https://unpkg.com/vue@3.3.4/dist/vue.global.prod.js"></script>
+  <link href="https://unpkg.com/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet">
+
+  <style>
+    :root {
+      --primary-blue: #006EFF;
+      --primary-hover: #005BCB;
+      --bg-body: #F2F3F5;
+      --bg-sidebar: #1E222D;
+      --text-main: #181818;
+      --text-sub: #5E6978;
+      --border-light: #E5E6EB;
+      --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.06);
+      --success: #00A854;
+      --warning: #B76E00;
+      --danger: #E02020;
+    }
+
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: var(--bg-body); color: var(--text-main);
+    }
+    * { box-sizing: border-box; }
+
+    #app { display: flex; width: 100%; height: 100%; }
+
+    .sidebar {
+      width: 240px; background: var(--bg-sidebar); color: #fff;
+      display: flex; flex-direction: column; flex-shrink: 0;
+    }
+    .brand {
+      height: 56px; display: flex; align-items: center; padding: 0 20px;
+      font-weight: 600; font-size: 16px; background: rgba(0,0,0,0.2);
+    }
+    .brand img { width: 24px; height: 24px; margin-right: 10px; border-radius: 50%; }
+    .menu { flex: 1; padding: 12px 0; overflow-y: auto; }
+    .menu-category {
+      padding: 16px 20px 8px; font-size: 12px; color: #8994A6;
+      font-weight: 600; text-transform: uppercase;
+    }
+    .menu-item {
+      padding: 10px 20px; cursor: pointer; display: flex; align-items: center; gap: 10px;
+      color: #C1C6C8; font-size: 13px; border-left: 3px solid transparent; transition: all 0.2s;
+    }
+    .menu-item:hover { background: rgba(255,255,255,0.08); color: #fff; }
+    .menu-item.active { background: var(--primary-blue); color: #fff; border-left-color: #fff; }
+
+    .main-wrapper { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+    .header {
+      height: 56px; background: #fff; border-bottom: 1px solid var(--border-light);
+      display: flex; align-items: center; justify-content: space-between; padding: 0 24px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.03);
+    }
+    .content { flex: 1; overflow-y: auto; padding: 20px; }
+
+    .card {
+      background: #fff; border: 1px solid var(--border-light); border-radius: 2px;
+      padding: 20px; margin-bottom: 16px;
+      box-shadow: var(--shadow-card);
+    }
+    .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid #F2F3F5; }
+    .card-title { font-weight: 600; font-size: 15px; color: #181818; display: flex; align-items: center; gap: 8px; border-left: 3px solid var(--primary-blue); padding-left: 10px; }
+
+    .btn {
+      padding: 0 16px; height: 32px; border-radius: 2px; border: 1px solid #DCDCDC;
+      background: #fff; cursor: pointer; font-size: 12px; display: inline-flex; align-items: center; gap: 6px;
+      transition: all 0.2s; color: #333;
+    }
+    .btn:hover { border-color: #999; color: #000; }
+    .btn-primary { background: var(--primary-blue); color: white; border: none; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-sm { height: 28px; padding: 0 12px; font-size: 11px; }
+
+    .form-group { margin-bottom: 16px; }
+    .form-label { display: block; font-size: 13px; color: #333; margin-bottom: 6px; font-weight: 500; }
+    .form-label .required { color: var(--danger); margin-left: 2px; }
+    .form-input {
+      width: 100%; height: 36px; padding: 0 12px; border: 1px solid var(--border-light);
+      border-radius: 2px; font-size: 13px; transition: border-color 0.2s;
+    }
+    .form-input:focus { outline: none; border-color: var(--primary-blue); }
+    .form-textarea { height: 120px; padding: 12px; resize: vertical; }
+    .form-select { appearance: none; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23666' d='M6 8L1 3h10z'/%3E%3C/svg%3E") no-repeat right 12px center; }
+
+    .data-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    .data-table th { text-align: left; padding: 12px 16px; background: #F7F8FA; color: #5E6978; font-weight: 600; border-bottom: 1px solid var(--border-light); }
+    .data-table td { padding: 12px 16px; border-bottom: 1px solid var(--border-light); }
+    .data-table tr:hover td { background: #FAFBFC; }
+
+    .badge { padding: 2px 8px; border-radius: 2px; font-size: 11px; font-weight: 600; }
+    .badge-open { background: #E8FFEA; color: #00A854; }
+    .badge-in_progress { background: #E0EAFF; color: #006EFF; }
+    .badge-waiting { background: #FFF7E6; color: #B76E00; }
+    .badge-resolved { background: #E8FFEA; color: #00A854; }
+    .badge-closed { background: #F2F3F5; color: #5E6978; }
+    .badge-low { background: #F2F3F5; color: #5E6978; }
+    .badge-medium { background: #FFF7E6; color: #B76E00; }
+    .badge-high { background: #FFECEC; color: #E02020; }
+    .badge-urgent { background: #E02020; color: #fff; }
+
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+    .stat-card { padding: 16px; background: #fff; border: 1px solid var(--border-light); border-radius: 4px; }
+    .stat-value { font-size: 28px; font-weight: 600; color: #181818; }
+    .stat-label { font-size: 12px; color: #5E6978; margin-top: 4px; }
+
+    .ticket-link { color: var(--primary-blue); text-decoration: none; cursor: pointer; }
+    .ticket-link:hover { text-decoration: underline; }
+
+    .modal-overlay {
+      position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center;
+      z-index: 1000;
+    }
+    .modal {
+      background: #fff; border-radius: 8px; width: 600px; max-width: 90%; max-height: 90%;
+      overflow: hidden; display: flex; flex-direction: column;
+    }
+    .modal-header {
+      padding: 16px 20px; border-bottom: 1px solid var(--border-light);
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .modal-title { font-size: 16px; font-weight: 600; }
+    .modal-close { cursor: pointer; font-size: 20px; color: #999; }
+    .modal-close:hover { color: #333; }
+    .modal-body { padding: 20px; overflow-y: auto; flex: 1; }
+    .modal-footer { padding: 16px 20px; border-top: 1px solid var(--border-light); display: flex; justify-content: flex-end; gap: 10px; }
+
+    .message-list { max-height: 400px; overflow-y: auto; }
+    .message-item { padding: 12px; border-bottom: 1px solid #F2F3F5; }
+    .message-item:last-child { border-bottom: none; }
+    .message-header { display: flex; justify-content: space-between; margin-bottom: 6px; }
+    .message-sender { font-weight: 500; font-size: 13px; }
+    .message-time { font-size: 11px; color: #999; }
+    .message-content { font-size: 13px; line-height: 1.5; color: #333; }
+    .message-internal { background: #FFF7E6; border-radius: 4px; }
+
+    .reply-box { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--border-light); }
+
+    .empty-state { text-align: center; padding: 60px 20px; color: #999; }
+    .empty-state i { font-size: 48px; color: #DDD; margin-bottom: 16px; }
+
+    .tag { display: inline-block; padding: 2px 8px; background: #F2F3F5; border-radius: 2px; font-size: 11px; margin-right: 4px; }
+
+    .pagination { display: flex; justify-content: center; align-items: center; gap: 8px; margin-top: 16px; }
+    .page-btn { min-width: 32px; height: 32px; border: 1px solid var(--border-light); background: #fff; cursor: pointer; border-radius: 2px; font-size: 12px; }
+    .page-btn:hover { border-color: var(--primary-blue); color: var(--primary-blue); }
+    .page-btn.active { background: var(--primary-blue); color: #fff; border-color: var(--primary-blue); }
+    .page-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .filter-bar { display: flex; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
+    .filter-item { display: flex; align-items: center; gap: 6px; }
+    .filter-label { font-size: 12px; color: #666; }
+
+    .satisfaction-stars { display: flex; gap: 4px; }
+    .star { font-size: 20px; color: #DDD; cursor: pointer; transition: color 0.2s; }
+    .star.active, .star:hover { color: #FFB800; }
+  </style>
+</head>
+<body>
+<div id="app">
+  <div class="sidebar">
+    <div class="brand">
+      <img src="/static/images/CultureSenseAI.jpg" alt="">
+      CultureSense
+    </div>
+    <div class="menu">
+      <div class="menu-category">工单服务</div>
+      <div class="menu-item" :class="{active: currentView === 'list'}" @click="currentView = 'list'">
+        <i class="ri-ticket-line"></i> 我的工单
+      </div>
+      <div class="menu-item" :class="{active: currentView === 'create'}" @click="currentView = 'create'">
+        <i class="ri-add-circle-line"></i> 提交工单
+      </div>
+      <div class="menu-item" :class="{active: currentView === 'stats'}" @click="currentView = 'stats'">
+        <i class="ri-bar-chart-line"></i> 统计分析
+      </div>
+      <div class="menu-category">快捷入口</div>
+      <div class="menu-item" @click="goToLiveSupport">
+        <i class="ri-customer-service-2-line"></i> 实时支持
+      </div>
+      <div class="menu-item" @click="goToDashboard">
+        <i class="ri-dashboard-line"></i> 返回控制台
+      </div>
+    </div>
+  </div>
+
+  <div class="main-wrapper">
+    <div class="header">
+      <div style="font-size: 14px; color: #666;">
+        <span style="color: #999;">工单服务 /</span> {{ viewTitles[currentView] }}
+      </div>
+      <div style="display: flex; gap: 12px; align-items: center;">
+        <button class="btn btn-primary" @click="currentView = 'create'" v-if="currentView !== 'create'">
+          <i class="ri-add-line"></i> 新建工单
+        </button>
+        <button class="btn" @click="goToLiveSupport">
+          <i class="ri-customer-service-2-line"></i> 实时支持
+        </button>
+      </div>
+    </div>
+
+    <div class="content">
+      <!-- 工单列表 -->
+      <div v-if="currentView === 'list'">
+        <div class="filter-bar">
+          <div class="filter-item">
+            <span class="filter-label">状态:</span>
+            <select class="form-input" style="width: 120px;" v-model="filters.status" @change="loadTickets">
+              <option value="">全部</option>
+              <option value="open">待处理</option>
+              <option value="in_progress">处理中</option>
+              <option value="waiting">等待回复</option>
+              <option value="resolved">已解决</option>
+              <option value="closed">已关闭</option>
+            </select>
+          </div>
+          <div class="filter-item">
+            <span class="filter-label">优先级:</span>
+            <select class="form-input" style="width: 120px;" v-model="filters.priority" @change="loadTickets">
+              <option value="">全部</option>
+              <option value="low">低</option>
+              <option value="medium">中</option>
+              <option value="high">高</option>
+              <option value="urgent">紧急</option>
+            </select>
+          </div>
+          <div class="filter-item">
+            <span class="filter-label">类别:</span>
+            <select class="form-input" style="width: 140px;" v-model="filters.category" @change="loadTickets">
+              <option value="">全部</option>
+              <option value="technical">技术问题</option>
+              <option value="business">业务咨询</option>
+              <option value="feature">功能建议</option>
+              <option value="complaint">投诉反馈</option>
+              <option value="consultation">咨询服务</option>
+              <option value="other">其他</option>
+            </select>
+          </div>
+          <div class="filter-item" style="margin-left: auto;">
+            <input type="text" class="form-input" style="width: 200px;" placeholder="搜索工单..." v-model="filters.search" @keyup.enter="loadTickets">
+          </div>
+        </div>
+
+        <div class="card">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>工单号</th>
+                <th>标题</th>
+                <th>类别</th>
+                <th>优先级</th>
+                <th>状态</th>
+                <th>创建时间</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="ticket in tickets" :key="ticket.id">
+                <td><span class="ticket-link" @click="viewTicket(ticket)">{{ ticket.ticket_no }}</span></td>
+                <td>{{ ticket.title }}</td>
+                <td>{{ categoryLabels[ticket.category] }}</td>
+                <td><span class="badge" :class="'badge-' + ticket.priority">{{ priorityLabels[ticket.priority] }}</span></td>
+                <td><span class="badge" :class="'badge-' + ticket.status">{{ statusLabels[ticket.status] }}</span></td>
+                <td>{{ formatDate(ticket.created_at) }}</td>
+                <td>
+                  <button class="btn btn-sm btn-text" @click="viewTicket(ticket)">查看</button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+          <div v-if="tickets.length === 0" class="empty-state">
+            <i class="ri-inbox-line"></i>
+            <p>暂无工单数据</p>
+          </div>
+          <div class="pagination" v-if="totalPages > 1">
+            <button class="page-btn" :disabled="currentPage === 1" @click="currentPage--; loadTickets()">上一页</button>
+            <button class="page-btn" v-for="p in pageNumbers" :key="p" :class="{active: p === currentPage}" @click="currentPage = p; loadTickets()">{{ p }}</button>
+            <button class="page-btn" :disabled="currentPage === totalPages" @click="currentPage++; loadTickets()">下一页</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 创建工单 -->
+      <div v-if="currentView === 'create'">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">提交新工单</div>
+          </div>
+          <form @submit.prevent="submitTicket">
+            <div class="form-group">
+              <label class="form-label">标题 <span class="required">*</span></label>
+              <input type="text" class="form-input" v-model="newTicket.title" placeholder="请简要描述您的问题" required>
+            </div>
+            <div class="grid-2">
+              <div class="form-group">
+                <label class="form-label">类别 <span class="required">*</span></label>
+                <select class="form-input form-select" v-model="newTicket.category" required>
+                  <option value="">请选择类别</option>
+                  <option value="technical">技术问题</option>
+                  <option value="business">业务咨询</option>
+                  <option value="feature">功能建议</option>
+                  <option value="complaint">投诉反馈</option>
+                  <option value="consultation">咨询服务</option>
+                  <option value="other">其他</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label">优先级</label>
+                <select class="form-input form-select" v-model="newTicket.priority">
+                  <option value="low">低</option>
+                  <option value="medium">中</option>
+                  <option value="high">高</option>
+                  <option value="urgent">紧急</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">问题描述 <span class="required">*</span></label>
+              <textarea class="form-input form-textarea" v-model="newTicket.description" placeholder="请详细描述您遇到的问题，包括操作步骤、错误信息等" required></textarea>
+            </div>
+            <div class="form-group">
+              <label class="form-label">标签</label>
+              <input type="text" class="form-input" v-model="tagsInput" placeholder="输入标签，用逗号分隔">
+            </div>
+            <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px;">
+              <button type="button" class="btn" @click="resetForm">重置</button>
+              <button type="submit" class="btn btn-primary" :disabled="submitting">
+                <i class="ri-send-plane-line"></i> {{ submitting ? '提交中...' : '提交工单' }}
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- 统计分析 -->
+      <div v-if="currentView === 'stats'">
+        <div class="grid-4">
+          <div class="stat-card">
+            <div class="stat-value">{{ stats.total }}</div>
+            <div class="stat-label">总工单数</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value" style="color: var(--primary-blue);">{{ stats.open }}</div>
+            <div class="stat-label">待处理</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value" style="color: var(--warning);">{{ stats.in_progress }}</div>
+            <div class="stat-label">处理中</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value" style="color: var(--success);">{{ stats.resolved }}</div>
+            <div class="stat-label">已解决</div>
+          </div>
+        </div>
+
+        <div class="grid-2" style="margin-top: 16px;">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">按优先级分布</div>
+            </div>
+            <div v-for="(count, priority) in stats.by_priority" :key="priority" style="display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #F2F3F5;">
+              <span>{{ priorityLabels[priority] || priority }}</span>
+              <span class="badge" :class="'badge-' + priority">{{ count }}</span>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">按类别分布</div>
+            </div>
+            <div v-for="(count, category) in stats.by_category" :key="category" style="display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #F2F3F5;">
+              <span>{{ categoryLabels[category] || category }}</span>
+              <span>{{ count }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 工单详情弹窗 -->
+  <div class="modal-overlay" v-if="showDetail" @click.self="showDetail = false">
+    <div class="modal">
+      <div class="modal-header">
+        <div class="modal-title">{{ currentTicket?.ticket_no }} - {{ currentTicket?.title }}</div>
+        <span class="modal-close" @click="showDetail = false">&times;</span>
+      </div>
+      <div class="modal-body">
+        <div style="margin-bottom: 16px;">
+          <span class="badge" :class="'badge-' + currentTicket?.status">{{ statusLabels[currentTicket?.status] }}</span>
+          <span class="badge" :class="'badge-' + currentTicket?.priority" style="margin-left: 8px;">{{ priorityLabels[currentTicket?.priority] }}</span>
+          <span class="tag" style="margin-left: 8px;">{{ categoryLabels[currentTicket?.category] }}</span>
+        </div>
+        
+        <div style="background: #F9FAFB; padding: 12px; border-radius: 4px; margin-bottom: 16px;">
+          <div style="font-size: 12px; color: #666; margin-bottom: 8px;">问题描述</div>
+          <div style="font-size: 13px; line-height: 1.6;">{{ currentTicket?.description }}</div>
+        </div>
+
+        <div style="margin-bottom: 16px;" v-if="currentTicket?.tags?.length">
+          <span style="font-size: 12px; color: #666;">标签: </span>
+          <span class="tag" v-for="tag in currentTicket.tags" :key="tag">{{ tag }}</span>
+        </div>
+
+        <div class="card-header" style="margin: 0 -20px; padding: 12px 20px;">
+          <div class="card-title">沟通记录</div>
+        </div>
+        
+        <div class="message-list">
+          <div class="message-item" v-for="msg in messages" :key="msg.id" :class="{'message-internal': msg.is_internal}">
+            <div class="message-header">
+              <span class="message-sender">
+                <i :class="msg.sender_type === 'expert' ? 'ri-customer-service-line' : 'ri-user-line'" style="margin-right: 4px;"></i>
+                {{ msg.sender_name }}
+                <span v-if="msg.is_internal" style="color: #B76E00; font-size: 11px; margin-left: 4px;">[内部备注]</span>
+              </span>
+              <span class="message-time">{{ formatDate(msg.created_at) }}</span>
+            </div>
+            <div class="message-content">{{ msg.content }}</div>
+          </div>
+          <div v-if="messages.length === 0" class="empty-state" style="padding: 30px;">
+            <i class="ri-chat-off-line" style="font-size: 32px;"></i>
+            <p>暂无沟通记录</p>
+          </div>
+        </div>
+
+        <div class="reply-box" v-if="currentTicket?.status !== 'closed'">
+          <div class="form-group">
+            <label class="form-label">添加回复</label>
+            <textarea class="form-input form-textarea" style="height: 80px;" v-model="replyContent" placeholder="输入您的回复..."></textarea>
+          </div>
+          <div style="display: flex; justify-content: space-between; align-items: center;">
+            <div v-if="currentTicket?.status === 'resolved'">
+              <span style="font-size: 12px; color: #666; margin-right: 8px;">满意度评价:</span>
+              <div class="satisfaction-stars">
+                <i class="ri-star-fill star" v-for="i in 5" :key="i" :class="{active: i <= satisfactionRating}" @click="satisfactionRating = i"></i>
+              </div>
+            </div>
+            <div style="margin-left: auto; display: flex; gap: 8px;">
+              <button class="btn" @click="updateTicketStatus('waiting')" v-if="currentTicket?.status === 'in_progress'">等待处理</button>
+              <button class="btn btn-primary" @click="submitReply" :disabled="!replyContent.trim()">发送回复</button>
+            </div>
+          </div>
+        </div>
+
+        <div v-if="currentTicket?.status === 'resolved' && !currentTicket?.satisfaction_rating" style="margin-top: 16px; padding: 12px; background: #FFF7E6; border-radius: 4px;">
+          <div style="font-size: 13px; margin-bottom: 8px;">该工单已解决，请提交满意度评价:</div>
+          <div style="display: flex; align-items: center; gap: 12px;">
+            <div class="satisfaction-stars">
+              <i class="ri-star-fill star" v-for="i in 5" :key="i" :class="{active: i <= satisfactionRating}" @click="satisfactionRating = i"></i>
+            </div>
+            <button class="btn btn-primary btn-sm" @click="submitSatisfaction" :disabled="!satisfactionRating">提交评价</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const { createApp, ref, computed, onMounted, watch } = Vue;
+
+createApp({
+  setup() {
+    const currentView = ref('list');
+    const viewTitles = {
+      list: '我的工单',
+      create: '提交工单',
+      stats: '统计分析'
+    };
+
+    const statusLabels = {
+      open: '待处理',
+      in_progress: '处理中',
+      waiting: '等待回复',
+      resolved: '已解决',
+      closed: '已关闭'
+    };
+
+    const priorityLabels = {
+      low: '低',
+      medium: '中',
+      high: '高',
+      urgent: '紧急'
+    };
+
+    const categoryLabels = {
+      technical: '技术问题',
+      business: '业务咨询',
+      feature: '功能建议',
+      complaint: '投诉反馈',
+      consultation: '咨询服务',
+      other: '其他'
+    };
+
+    const tickets = ref([]);
+    const currentPage = ref(1);
+    const pageSize = ref(10);
+    const totalTickets = ref(0);
+    const totalPages = computed(() => Math.ceil(totalTickets.value / pageSize.value));
+    const pageNumbers = computed(() => {
+      const pages = [];
+      const start = Math.max(1, currentPage.value - 2);
+      const end = Math.min(totalPages.value, currentPage.value + 2);
+      for (let i = start; i <= end; i++) pages.push(i);
+      return pages;
+    });
+
+    const filters = ref({
+      status: '',
+      priority: '',
+      category: '',
+      search: ''
+    });
+
+    const stats = ref({
+      total: 0,
+      open: 0,
+      in_progress: 0,
+      waiting: 0,
+      resolved: 0,
+      closed: 0,
+      by_priority: {},
+      by_category: {}
+    });
+
+    const newTicket = ref({
+      title: '',
+      description: '',
+      category: '',
+      priority: 'medium',
+      attachments: [],
+      tags: []
+    });
+    const tagsInput = ref('');
+    const submitting = ref(false);
+
+    const showDetail = ref(false);
+    const currentTicket = ref(null);
+    const messages = ref([]);
+    const replyContent = ref('');
+    const satisfactionRating = ref(0);
+
+    const apiBase = '/api/v1';
+
+    const getAuthHeaders = () => {
+      const token = localStorage.getItem('token');
+      return {
+        'Content-Type': 'application/json',
+        'Authorization': token ? `Bearer ${token}` : ''
+      };
+    };
+
+    const loadTickets = async () => {
+      try {
+        const params = new URLSearchParams({
+          page: currentPage.value,
+          page_size: pageSize.value,
+          ...filters.value
+        });
+        Object.keys(filters.value).forEach(key => {
+          if (!filters.value[key]) params.delete(key);
+        });
+
+        const res = await fetch(`${apiBase}/tickets?${params}`, {
+          headers: getAuthHeaders()
+        });
+        const data = await res.json();
+        if (res.ok) {
+          tickets.value = data.items;
+          totalTickets.value = data.total;
+        }
+      } catch (e) {
+        console.error('加载工单失败:', e);
+      }
+    };
+
+    const loadStats = async () => {
+      try {
+        const res = await fetch(`${apiBase}/tickets/stats`, {
+          headers: getAuthHeaders()
+        });
+        const data = await res.json();
+        if (res.ok) stats.value = data;
+      } catch (e) {
+        console.error('加载统计失败:', e);
+      }
+    };
+
+    const submitTicket = async () => {
+      if (submitting.value) return;
+      submitting.value = true;
+
+      try {
+        const ticketData = {
+          ...newTicket.value,
+          tags: tagsInput.value ? tagsInput.value.split(',').map(t => t.trim()).filter(t => t) : []
+        };
+
+        const res = await fetch(`${apiBase}/tickets/`, {
+          method: 'POST',
+          headers: getAuthHeaders(),
+          body: JSON.stringify(ticketData)
+        });
+
+        if (res.ok) {
+          alert('工单提交成功！');
+          resetForm();
+          currentView.value = 'list';
+          loadTickets();
+        } else {
+          const err = await res.json();
+          alert('提交失败: ' + (err.detail || JSON.stringify(err)));
+        }
+      } catch (e) {
+        alert('提交失败: ' + e.message);
+      } finally {
+        submitting.value = false;
+      }
+    };
+
+    const resetForm = () => {
+      newTicket.value = {
+        title: '',
+        description: '',
+        category: '',
+        priority: 'medium',
+        attachments: [],
+        tags: []
+      };
+      tagsInput.value = '';
+    };
+
+    const viewTicket = async (ticket) => {
+      currentTicket.value = ticket;
+      showDetail.value = true;
+      satisfactionRating.value = ticket.satisfaction_rating || 0;
+      
+      try {
+        const res = await fetch(`${apiBase}/tickets/${ticket.id}`, {
+          headers: getAuthHeaders()
+        });
+        const data = await res.json();
+        if (res.ok) {
+          messages.value = data.messages || [];
+        }
+      } catch (e) {
+        console.error('加载工单详情失败:', e);
+      }
+    };
+
+    const submitReply = async () => {
+      if (!replyContent.value.trim()) return;
+
+      try {
+        const res = await fetch(`${apiBase}/tickets/${currentTicket.value.id}/messages`, {
+          method: 'POST',
+          headers: getAuthHeaders(),
+          body: JSON.stringify({ content: replyContent.value })
+        });
+
+        if (res.ok) {
+          const msg = await res.json();
+          messages.value.push(msg);
+          replyContent.value = '';
+        }
+      } catch (e) {
+        alert('发送失败: ' + e.message);
+      }
+    };
+
+    const updateTicketStatus = async (status) => {
+      try {
+        const res = await fetch(`${apiBase}/tickets/${currentTicket.value.id}/status/${status}`, {
+          method: 'POST',
+          headers: getAuthHeaders()
+        });
+
+        if (res.ok) {
+          const data = await res.json();
+          currentTicket.value = data;
+          loadTickets();
+        }
+      } catch (e) {
+        alert('更新状态失败: ' + e.message);
+      }
+    };
+
+    const submitSatisfaction = async () => {
+      if (!satisfactionRating.value) return;
+
+      try {
+        const res = await fetch(`${apiBase}/tickets/${currentTicket.value.id}/satisfaction`, {
+          method: 'POST',
+          headers: getAuthHeaders(),
+          body: JSON.stringify({
+            rating: satisfactionRating.value,
+            comment: ''
+          })
+        });
+
+        if (res.ok) {
+          const data = await res.json();
+          currentTicket.value = data;
+          alert('感谢您的评价！');
+        }
+      } catch (e) {
+        alert('提交评价失败: ' + e.message);
+      }
+    };
+
+    const formatDate = (dateStr) => {
+      if (!dateStr) return '';
+      const d = new Date(dateStr);
+      return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+    };
+
+    const goToLiveSupport = () => {
+      window.location.href = '/pages/live-support.html';
+    };
+
+    const goToDashboard = () => {
+      window.location.href = '/pages/CultureSenseAI.html';
+    };
+
+    watch(currentView, (v) => {
+      if (v === 'list') loadTickets();
+      if (v === 'stats') loadStats();
+    });
+
+    onMounted(() => {
+      loadTickets();
+    });
+
+    return {
+      currentView, viewTitles,
+      statusLabels, priorityLabels, categoryLabels,
+      tickets, currentPage, pageSize, totalTickets, totalPages, pageNumbers,
+      filters, stats,
+      newTicket, tagsInput, submitting,
+      showDetail, currentTicket, messages, replyContent, satisfactionRating,
+      loadTickets, loadStats, submitTicket, resetForm, viewTicket, submitReply,
+      updateTicketStatus, submitSatisfaction, formatDate,
+      goToLiveSupport, goToDashboard
+    };
+  }
+}).mount('#app');
+</script>
+</body>
+</html>

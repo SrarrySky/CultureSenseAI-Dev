@@ -538,3 +538,491 @@ class CRUDEnterpriseDashboard:
 
 
 crud_enterprise_dashboard = CRUDEnterpriseDashboard()
+
+
+from app.db.models import Ticket, TicketMessage, Expert, LiveSupportSession, LiveSupportMessage
+from app.schemas.ticket import TicketCreate, TicketUpdate, TicketMessageCreate
+from app.schemas.support import ExpertCreate, ExpertUpdate, LiveSupportSessionCreate, LiveSupportMessageCreate
+import uuid
+
+
+def generate_ticket_no() -> str:
+    date_str = datetime.now().strftime("%Y%m%d")
+    random_str = uuid.uuid4().hex[:6].upper()
+    return f"TK{date_str}{random_str}"
+
+
+def generate_session_no() -> str:
+    date_str = datetime.now().strftime("%Y%m%d%H%M")
+    random_str = uuid.uuid4().hex[:4].upper()
+    return f"LS{date_str}{random_str}"
+
+
+class CRUDTicket:
+    def get(self, db: Session, ticket_id: int, include_deleted: bool = False) -> Optional[Ticket]:
+        query = db.query(Ticket).filter(Ticket.id == ticket_id)
+        if not include_deleted:
+            query = query.filter(Ticket.is_deleted == False)
+        return query.first()
+    
+    def get_by_ticket_no(self, db: Session, ticket_no: str, include_deleted: bool = False) -> Optional[Ticket]:
+        query = db.query(Ticket).filter(Ticket.ticket_no == ticket_no)
+        if not include_deleted:
+            query = query.filter(Ticket.is_deleted == False)
+        return query.first()
+    
+    def get_multi(
+        self,
+        db: Session,
+        skip: int = 0,
+        limit: int = 100,
+        user_id: Optional[int] = None,
+        enterprise_id: Optional[int] = None,
+        assigned_expert_id: Optional[int] = None,
+        status: Optional[str] = None,
+        priority: Optional[str] = None,
+        category: Optional[str] = None,
+        search: Optional[str] = None,
+        include_deleted: bool = False
+    ) -> List[Ticket]:
+        query = db.query(Ticket)
+        if not include_deleted:
+            query = query.filter(Ticket.is_deleted == False)
+        if user_id:
+            query = query.filter(Ticket.user_id == user_id)
+        if enterprise_id:
+            query = query.filter(Ticket.enterprise_id == enterprise_id)
+        if assigned_expert_id:
+            query = query.filter(Ticket.assigned_expert_id == assigned_expert_id)
+        if status:
+            query = query.filter(Ticket.status == status)
+        if priority:
+            query = query.filter(Ticket.priority == priority)
+        if category:
+            query = query.filter(Ticket.category == category)
+        if search:
+            query = query.filter(
+                or_(
+                    Ticket.title.ilike(f"%{search}%"),
+                    Ticket.description.ilike(f"%{search}%"),
+                    Ticket.ticket_no.ilike(f"%{search}%")
+                )
+            )
+        return query.order_by(Ticket.created_at.desc()).offset(skip).limit(limit).all()
+    
+    def get_count(
+        self,
+        db: Session,
+        user_id: Optional[int] = None,
+        enterprise_id: Optional[int] = None,
+        assigned_expert_id: Optional[int] = None,
+        status: Optional[str] = None,
+        priority: Optional[str] = None,
+        category: Optional[str] = None,
+        include_deleted: bool = False
+    ) -> int:
+        query = db.query(func.count(Ticket.id))
+        if not include_deleted:
+            query = query.filter(Ticket.is_deleted == False)
+        if user_id:
+            query = query.filter(Ticket.user_id == user_id)
+        if enterprise_id:
+            query = query.filter(Ticket.enterprise_id == enterprise_id)
+        if assigned_expert_id:
+            query = query.filter(Ticket.assigned_expert_id == assigned_expert_id)
+        if status:
+            query = query.filter(Ticket.status == status)
+        if priority:
+            query = query.filter(Ticket.priority == priority)
+        if category:
+            query = query.filter(Ticket.category == category)
+        return query.scalar()
+    
+    def create(self, db: Session, ticket: TicketCreate, user_id: int, enterprise_id: int) -> Ticket:
+        db_ticket = Ticket(
+            ticket_no=generate_ticket_no(),
+            title=ticket.title,
+            description=ticket.description,
+            category=ticket.category.value if hasattr(ticket.category, 'value') else ticket.category,
+            priority=ticket.priority.value if hasattr(ticket.priority, 'value') else ticket.priority,
+            user_id=user_id,
+            enterprise_id=enterprise_id,
+            attachments=ticket.attachments or [],
+            tags=ticket.tags or []
+        )
+        db.add(db_ticket)
+        db.commit()
+        db.refresh(db_ticket)
+        return db_ticket
+    
+    def update(self, db: Session, ticket_id: int, ticket: TicketUpdate) -> Optional[Ticket]:
+        db_ticket = self.get(db, ticket_id)
+        if not db_ticket:
+            return None
+        update_data = ticket.model_dump(exclude_unset=True)
+        for field, value in update_data.items():
+            if hasattr(db_ticket, field):
+                if hasattr(value, 'value'):
+                    value = value.value
+                setattr(db_ticket, field, value)
+        db.commit()
+        db.refresh(db_ticket)
+        return db_ticket
+    
+    def delete(self, db: Session, ticket_id: int, hard_delete: bool = False) -> bool:
+        db_ticket = self.get(db, ticket_id, include_deleted=True)
+        if not db_ticket:
+            return False
+        if hard_delete:
+            db.delete(db_ticket)
+        else:
+            db_ticket.is_deleted = True
+            db_ticket.deleted_at = datetime.utcnow()
+        db.commit()
+        return True
+    
+    def assign_expert(self, db: Session, ticket_id: int, expert_id: int) -> Optional[Ticket]:
+        db_ticket = self.get(db, ticket_id)
+        if not db_ticket:
+            return None
+        db_ticket.assigned_expert_id = expert_id
+        if db_ticket.status == "open":
+            db_ticket.status = "in_progress"
+        db.commit()
+        db.refresh(db_ticket)
+        return db_ticket
+    
+    def update_status(self, db: Session, ticket_id: int, status: str) -> Optional[Ticket]:
+        db_ticket = self.get(db, ticket_id)
+        if not db_ticket:
+            return None
+        db_ticket.status = status
+        if status == "resolved":
+            db_ticket.resolved_at = datetime.utcnow()
+        elif status == "closed":
+            db_ticket.closed_at = datetime.utcnow()
+        db.commit()
+        db.refresh(db_ticket)
+        return db_ticket
+    
+    def add_satisfaction(self, db: Session, ticket_id: int, rating: int, comment: Optional[str] = None) -> Optional[Ticket]:
+        db_ticket = self.get(db, ticket_id)
+        if not db_ticket:
+            return None
+        db_ticket.satisfaction_rating = rating
+        db_ticket.satisfaction_comment = comment
+        db.commit()
+        db.refresh(db_ticket)
+        return db_ticket
+    
+    def get_stats(self, db: Session, enterprise_id: Optional[int] = None) -> Dict[str, Any]:
+        query = db.query(Ticket).filter(Ticket.is_deleted == False)
+        if enterprise_id:
+            query = query.filter(Ticket.enterprise_id == enterprise_id)
+        
+        total = query.count()
+        open_count = query.filter(Ticket.status == "open").count()
+        in_progress = query.filter(Ticket.status == "in_progress").count()
+        waiting = query.filter(Ticket.status == "waiting").count()
+        resolved = query.filter(Ticket.status == "resolved").count()
+        closed = query.filter(Ticket.status == "closed").count()
+        
+        by_priority = db.query(
+            Ticket.priority, func.count(Ticket.id)
+        ).filter(
+            Ticket.is_deleted == False,
+            Ticket.enterprise_id == enterprise_id if enterprise_id else True
+        ).group_by(Ticket.priority).all()
+        
+        by_category = db.query(
+            Ticket.category, func.count(Ticket.id)
+        ).filter(
+            Ticket.is_deleted == False,
+            Ticket.enterprise_id == enterprise_id if enterprise_id else True
+        ).group_by(Ticket.category).all()
+        
+        return {
+            "total": total,
+            "open": open_count,
+            "in_progress": in_progress,
+            "waiting": waiting,
+            "resolved": resolved,
+            "closed": closed,
+            "by_priority": dict(by_priority),
+            "by_category": dict(by_category)
+        }
+
+
+class CRUDTicketMessage:
+    def create(
+        self,
+        db: Session,
+        ticket_id: int,
+        sender_id: int,
+        sender_type: str,
+        message: TicketMessageCreate
+    ) -> TicketMessage:
+        db_message = TicketMessage(
+            ticket_id=ticket_id,
+            sender_id=sender_id,
+            sender_type=sender_type,
+            content=message.content,
+            attachments=message.attachments or [],
+            is_internal=message.is_internal
+        )
+        db.add(db_message)
+        
+        ticket = db.query(Ticket).filter(Ticket.id == ticket_id).first()
+        if ticket and ticket.first_response_at is None and sender_type == "expert":
+            ticket.first_response_at = datetime.utcnow()
+        
+        db.commit()
+        db.refresh(db_message)
+        return db_message
+    
+    def get_multi(self, db: Session, ticket_id: int, skip: int = 0, limit: int = 100) -> List[TicketMessage]:
+        return db.query(TicketMessage).filter(
+            TicketMessage.ticket_id == ticket_id
+        ).order_by(TicketMessage.created_at.asc()).offset(skip).limit(limit).all()
+
+
+class CRUDExpert:
+    def get(self, db: Session, expert_id: int) -> Optional[Expert]:
+        return db.query(Expert).filter(Expert.id == expert_id).first()
+    
+    def get_by_user_id(self, db: Session, user_id: int) -> Optional[Expert]:
+        return db.query(Expert).filter(Expert.user_id == user_id).first()
+    
+    def get_multi(
+        self,
+        db: Session,
+        skip: int = 0,
+        limit: int = 100,
+        status: Optional[str] = None,
+        specialty: Optional[str] = None,
+        is_active: Optional[bool] = None
+    ) -> List[Expert]:
+        query = db.query(Expert)
+        if status:
+            query = query.filter(Expert.status == status)
+        if specialty:
+            query = query.filter(Expert.specialties.contains([specialty]))
+        if is_active is not None:
+            query = query.filter(Expert.is_active == is_active)
+        return query.offset(skip).limit(limit).all()
+    
+    def get_available(self, db: Session, specialty: Optional[str] = None) -> List[Expert]:
+        query = db.query(Expert).filter(
+            Expert.is_active == True,
+            Expert.status.in_(["online", "busy"]),
+            Expert.current_sessions < Expert.max_concurrent_sessions
+        )
+        if specialty:
+            query = query.filter(Expert.specialties.contains([specialty]))
+        return query.all()
+    
+    def create(self, db: Session, expert: ExpertCreate) -> Expert:
+        db_expert = Expert(
+            user_id=expert.user_id,
+            name=expert.name,
+            title=expert.title,
+            specialties=expert.specialties,
+            bio=expert.bio,
+            avatar=expert.avatar,
+            max_concurrent_sessions=expert.max_concurrent_sessions
+        )
+        db.add(db_expert)
+        db.commit()
+        db.refresh(db_expert)
+        return db_expert
+    
+    def update(self, db: Session, expert_id: int, expert: ExpertUpdate) -> Optional[Expert]:
+        db_expert = self.get(db, expert_id)
+        if not db_expert:
+            return None
+        update_data = expert.model_dump(exclude_unset=True)
+        for field, value in update_data.items():
+            if hasattr(db_expert, field):
+                if hasattr(value, 'value'):
+                    value = value.value
+                setattr(db_expert, field, value)
+        db.commit()
+        db.refresh(db_expert)
+        return db_expert
+    
+    def update_status(self, db: Session, expert_id: int, status: str) -> Optional[Expert]:
+        db_expert = self.get(db, expert_id)
+        if not db_expert:
+            return None
+        db_expert.status = status
+        db.commit()
+        db.refresh(db_expert)
+        return db_expert
+    
+    def increment_sessions(self, db: Session, expert_id: int) -> Optional[Expert]:
+        db_expert = self.get(db, expert_id)
+        if not db_expert:
+            return None
+        db_expert.current_sessions += 1
+        if db_expert.current_sessions >= db_expert.max_concurrent_sessions:
+            db_expert.status = "busy"
+        db.commit()
+        db.refresh(db_expert)
+        return db_expert
+    
+    def decrement_sessions(self, db: Session, expert_id: int) -> Optional[Expert]:
+        db_expert = self.get(db, expert_id)
+        if not db_expert:
+            return None
+        db_expert.current_sessions = max(0, db_expert.current_sessions - 1)
+        if db_expert.current_sessions < db_expert.max_concurrent_sessions and db_expert.status == "busy":
+            db_expert.status = "online"
+        db.commit()
+        db.refresh(db_expert)
+        return db_expert
+    
+    def add_rating(self, db: Session, expert_id: int, rating: int) -> Optional[Expert]:
+        db_expert = self.get(db, expert_id)
+        if not db_expert:
+            return None
+        total = db_expert.total_ratings
+        avg = db_expert.avg_rating or 0
+        new_avg = ((avg * total) + rating) / (total + 1)
+        db_expert.avg_rating = round(new_avg, 2)
+        db_expert.total_ratings = total + 1
+        db.commit()
+        db.refresh(db_expert)
+        return db_expert
+    
+    def increment_resolved(self, db: Session, expert_id: int) -> Optional[Expert]:
+        db_expert = self.get(db, expert_id)
+        if not db_expert:
+            return None
+        db_expert.total_tickets_resolved += 1
+        db.commit()
+        db.refresh(db_expert)
+        return db_expert
+
+
+class CRUDLiveSupportSession:
+    def get(self, db: Session, session_id: int) -> Optional[LiveSupportSession]:
+        return db.query(LiveSupportSession).filter(LiveSupportSession.id == session_id).first()
+    
+    def get_by_session_no(self, db: Session, session_no: str) -> Optional[LiveSupportSession]:
+        return db.query(LiveSupportSession).filter(LiveSupportSession.session_no == session_no).first()
+    
+    def get_multi(
+        self,
+        db: Session,
+        skip: int = 0,
+        limit: int = 100,
+        user_id: Optional[int] = None,
+        enterprise_id: Optional[int] = None,
+        expert_id: Optional[int] = None,
+        status: Optional[str] = None
+    ) -> List[LiveSupportSession]:
+        query = db.query(LiveSupportSession)
+        if user_id:
+            query = query.filter(LiveSupportSession.user_id == user_id)
+        if enterprise_id:
+            query = query.filter(LiveSupportSession.enterprise_id == enterprise_id)
+        if expert_id:
+            query = query.filter(LiveSupportSession.expert_id == expert_id)
+        if status:
+            query = query.filter(LiveSupportSession.status == status)
+        return query.order_by(LiveSupportSession.created_at.desc()).offset(skip).limit(limit).all()
+    
+    def get_waiting(self, db: Session) -> List[LiveSupportSession]:
+        return db.query(LiveSupportSession).filter(
+            LiveSupportSession.status == "waiting"
+        ).order_by(LiveSupportSession.created_at.asc()).all()
+    
+    def create(self, db: Session, session: LiveSupportSessionCreate, user_id: int, enterprise_id: int) -> LiveSupportSession:
+        db_session = LiveSupportSession(
+            session_no=generate_session_no(),
+            user_id=user_id,
+            enterprise_id=enterprise_id,
+            subject=session.subject,
+            category=session.category
+        )
+        db.add(db_session)
+        db.commit()
+        db.refresh(db_session)
+        return db_session
+    
+    def assign_expert(self, db: Session, session_id: int, expert_id: int) -> Optional[LiveSupportSession]:
+        db_session = self.get(db, session_id)
+        if not db_session or db_session.status != "waiting":
+            return None
+        db_session.expert_id = expert_id
+        db_session.status = "active"
+        db_session.started_at = datetime.utcnow()
+        db.commit()
+        db.refresh(db_session)
+        return db_session
+    
+    def end_session(self, db: Session, session_id: int) -> Optional[LiveSupportSession]:
+        db_session = self.get(db, session_id)
+        if not db_session:
+            return None
+        db_session.status = "ended"
+        db_session.ended_at = datetime.utcnow()
+        if db_session.started_at:
+            db_session.duration_seconds = int((db_session.ended_at - db_session.started_at).total_seconds())
+        db.commit()
+        db.refresh(db_session)
+        return db_session
+    
+    def add_satisfaction(self, db: Session, session_id: int, rating: int, comment: Optional[str] = None) -> Optional[LiveSupportSession]:
+        db_session = self.get(db, session_id)
+        if not db_session:
+            return None
+        db_session.satisfaction_rating = rating
+        db_session.satisfaction_comment = comment
+        db.commit()
+        db.refresh(db_session)
+        return db_session
+
+
+class CRUDLiveSupportMessage:
+    def create(
+        self,
+        db: Session,
+        session_id: int,
+        sender_id: int,
+        sender_type: str,
+        message: LiveSupportMessageCreate
+    ) -> LiveSupportMessage:
+        db_message = LiveSupportMessage(
+            session_id=session_id,
+            sender_id=sender_id,
+            sender_type=sender_type,
+            content=message.content,
+            message_type=message.message_type,
+            attachments=message.attachments or []
+        )
+        db.add(db_message)
+        db.commit()
+        db.refresh(db_message)
+        return db_message
+    
+    def get_multi(self, db: Session, session_id: int, skip: int = 0, limit: int = 100) -> List[LiveSupportMessage]:
+        return db.query(LiveSupportMessage).filter(
+            LiveSupportMessage.session_id == session_id
+        ).order_by(LiveSupportMessage.created_at.asc()).offset(skip).limit(limit).all()
+    
+    def mark_as_read(self, db: Session, session_id: int, sender_type: str) -> int:
+        result = db.query(LiveSupportMessage).filter(
+            LiveSupportMessage.session_id == session_id,
+            LiveSupportMessage.sender_type != sender_type,
+            LiveSupportMessage.is_read == False
+        ).update({"is_read": True})
+        db.commit()
+        return result
+
+
+crud_ticket = CRUDTicket()
+crud_ticket_message = CRUDTicketMessage()
+crud_expert = CRUDExpert()
+crud_live_support_session = CRUDLiveSupportSession()
+crud_live_support_message = CRUDLiveSupportMessage()
