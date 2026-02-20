@@ -212,3 +212,90 @@ async def generate_trend_script(
             ip_address=ip_address,
             user_agent=user_agent,
         )
+
+
+class TrendDataItem(BaseModel):
+    name: str
+    country: str
+    platform: str
+    vol: str
+    days: int
+    tags: str
+
+
+class TrendDataResponse(BaseModel):
+    data: List[TrendDataItem]
+    source: str = "web_search"
+    request_id: Optional[str] = None
+
+
+@router.get("/trend/fetch", response_model=TrendDataResponse)
+async def fetch_trend_data(
+    http_request: Request,
+    db: Session = Depends(get_db)
+):
+    user_id, enterprise_id = await get_current_user_info(http_request, db)
+    ip_address, user_agent = get_client_info(http_request)
+    
+    start_time = time.time()
+    status = "success"
+    error_message = None
+    response_content = None
+    prompt_tokens = None
+    completion_tokens = None
+    total_tokens = None
+    request_id = None
+    
+    try:
+        logger.info("Fetching trend data with web search")
+        
+        api_response: ZhipuApiResponse = await zhipu_service.fetch_trend_data_with_web_search()
+        
+        trend_data = api_response.content
+        prompt_tokens = api_response.prompt_tokens
+        completion_tokens = api_response.completion_tokens
+        total_tokens = api_response.total_tokens
+        request_id = api_response.request_id
+        
+        response_content = json.dumps(trend_data, ensure_ascii=False)
+        logger.info(f"Trend data fetched: {len(trend_data)} items")
+        
+        items = [TrendDataItem(**item) for item in trend_data]
+        
+        return TrendDataResponse(
+            data=items,
+            source="web_search",
+            request_id=request_id
+        )
+        
+    except ValueError as e:
+        status = "error"
+        error_message = str(e)
+        logger.error(f"Trend fetch validation error: {str(e)}")
+        raise HTTPException(status_code=400, detail=str(e))
+    except Exception as e:
+        status = "error"
+        error_message = str(e)
+        logger.error(f"Trend fetch failed: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"获取趋势数据失败: {str(e)}")
+    finally:
+        duration_ms = int((time.time() - start_time) * 1000)
+        
+        crud_zhipu_api_log.create(
+            db=db,
+            user_id=user_id,
+            enterprise_id=enterprise_id,
+            api_type="trend_fetch",
+            model=zhipu_service.TREND_SEARCH_MODEL,
+            request_content=json.dumps({"action": "fetch_trend_data"}, ensure_ascii=False),
+            response_content=response_content,
+            prompt_tokens=prompt_tokens,
+            completion_tokens=completion_tokens,
+            total_tokens=total_tokens,
+            request_id=request_id,
+            status=status,
+            error_message=error_message,
+            duration_ms=duration_ms,
+            ip_address=ip_address,
+            user_agent=user_agent,
+        )

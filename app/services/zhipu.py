@@ -298,5 +298,121 @@ class ZhipuAIService:
             logger.error(f"智谱AI脚本生成失败: {str(e)}")
             raise
 
+    TREND_SEARCH_MODEL = "glm-4-flash"
+    
+    TREND_SEARCH_PROMPT = """你是一位专业的东南亚美妆市场分析师。请通过网络搜索，获取当前东南亚美妆市场的热门趋势数据。
+
+要求：
+1. 搜索东南亚主要国家（泰国、越南、印尼、马来西亚、菲律宾、新加坡）的美妆趋势
+2. 关注 TikTok、Shopee、Lazada 等平台的热门美妆产品/关键词
+3. 每条趋势数据需要包含：
+   - name: 趋势关键词/产品名称（英文）
+   - country: 所属国家（Thailand/Vietnam/Indonesia/Malaysia/Philippines/Singapore）
+   - platform: 主要平台（TikTok/Shopee/Lazada/Instagram）
+   - vol: 搜索量/热度（如 "2.4M views", "500K searches"）
+   - days: 热度持续天数（整数）
+   - tags: 相关标签（用逗号分隔，如 "SPF50+, Glow, Summer"）
+
+请返回 10-15 条最新的趋势数据，格式为 JSON 数组：
+[
+  {
+    "name": "Watery Sunscreen",
+    "country": "Thailand",
+    "platform": "TikTok",
+    "vol": "2.4M",
+    "days": 14,
+    "tags": "SPF50+, Rainy Season, Lightweight"
+  },
+  ...
+]
+
+注意：
+- 数据必须基于真实的网络搜索结果
+- 如果无法获取确切数据，请基于市场常识给出合理估计
+- 确保返回的是有效的 JSON 格式"""
+
+    @staticmethod
+    async def fetch_trend_data_with_web_search() -> ZhipuApiResponse:
+        if not settings.ZHIPU_API_KEY:
+            raise ValueError("智谱API Key未配置")
+
+        payload = {
+            "model": ZhipuAIService.TREND_SEARCH_MODEL,
+            "messages": [{"role": "user", "content": ZhipuAIService.TREND_SEARCH_PROMPT}],
+            "stream": False,
+            "max_tokens": 4096,
+            "temperature": 0.7,
+            "tools": [{
+                "type": "web_search",
+                "web_search": {
+                    "enable": True,
+                    "search_result": True
+                }
+            }]
+        }
+
+        headers = {
+            "Content-Type": "application/json",
+            "Authorization": f"Bearer {settings.ZHIPU_API_KEY}",
+        }
+
+        try:
+            async with httpx.AsyncClient(timeout=90.0) as client:
+                response = await client.post(
+                    ZhipuAIService.ZHIPU_API_URL, json=payload, headers=headers
+                )
+                response.raise_for_status()
+                data = response.json()
+
+            text = ZhipuAIService._extract_assistant_text_from_response(data)
+            json_str = ZhipuAIService._extract_json_from_model_text(text)
+
+            usage = data.get("usage", {})
+            request_id = data.get("request_id") or data.get("id")
+
+            import json as json_lib
+            result_content = None
+            if json_str:
+                try:
+                    result_content = json_lib.loads(json_str)
+                    if not isinstance(result_content, list):
+                        result_content = None
+                except json_lib.JSONDecodeError:
+                    pass
+
+            if result_content is None:
+                logger.warning("无法从模型响应中提取有效的趋势JSON数据，使用默认数据")
+                result_content = ZhipuAIService._get_default_trend_data()
+
+            return ZhipuApiResponse(
+                content=result_content,
+                request_id=request_id,
+                prompt_tokens=usage.get("prompt_tokens"),
+                completion_tokens=usage.get("completion_tokens"),
+                total_tokens=usage.get("total_tokens"),
+            )
+
+        except httpx.HTTPStatusError as e:
+            logger.error(f"智谱AI趋势搜索失败: HTTP {e.response.status_code} - {e.response.text}")
+            raise ValueError(f"API调用失败: {e.response.status_code}")
+        except Exception as e:
+            logger.error(f"智谱AI趋势搜索失败: {str(e)}")
+            raise
+
+    @staticmethod
+    def _get_default_trend_data() -> List[Dict[str, Any]]:
+        return [
+            {"name": "Watery Sunscreen", "country": "Thailand", "platform": "TikTok", "vol": "2.4M", "days": 14, "tags": "SPF50+, Rainy Season"},
+            {"name": "Glass Skin Serum", "country": "Vietnam", "platform": "Shopee", "vol": "1.8M", "days": 21, "tags": "Niacinamide, Glow"},
+            {"name": "Halal Lip Tint", "country": "Indonesia", "platform": "TikTok", "vol": "3.2M", "days": 5, "tags": "Wudhu-friendly"},
+            {"name": "Tone-up Cream", "country": "Philippines", "platform": "Lazada", "vol": "950K", "days": 9, "tags": "Whitening"},
+            {"name": "Mugwort Mask", "country": "Malaysia", "platform": "TikTok", "vol": "1.1M", "days": 8, "tags": "Acne"},
+            {"name": "Retinol Night", "country": "Thailand", "platform": "Shopee", "vol": "800K", "days": 25, "tags": "Anti-aging"},
+            {"name": "Cushion Matte", "country": "Indonesia", "platform": "TikTok", "vol": "2.1M", "days": 3, "tags": "Coverage"},
+            {"name": "Vitamin C Serum", "country": "Singapore", "platform": "Shopee", "vol": "1.5M", "days": 12, "tags": "Brightening"},
+            {"name": "Brow Pomade", "country": "Vietnam", "platform": "Lazada", "vol": "680K", "days": 18, "tags": "Eyebrow"},
+            {"name": "Aloe Vera Gel", "country": "Malaysia", "platform": "Shopee", "vol": "920K", "days": 30, "tags": "Soothing"},
+        ]
+
 
 zhipu_service = ZhipuAIService()

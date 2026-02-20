@@ -42,3 +42,10 @@
 2026-02-20 17:55:59 - app.core.middleware - INFO - middleware.py:25 - [-] 127.0.0.1 - POST /login - Completed 302 in 321.87ms
 2026-02-20 17:55:59 - app.core.middleware - INFO - middleware.py:20 - [-] 127.0.0.1 - GET / - Started
 2026-02-20 17:55:59 - app.core.middleware - INFO - middleware.py:25 - [-] 127.0.0.1 - GET / - Completed 200 in 1.54ms
+2026-02-20 17:59:30 - app.core.middleware - INFO - middleware.py:20 - [-] 127.0.0.1 - GET / - Started
+2026-02-20 17:59:30 - app.core.middleware - INFO - middleware.py:25 - [-] 127.0.0.1 - GET / - Completed 200 in 1.56ms
+2026-02-20 18:03:39 - app.core.middleware - INFO - middleware.py:20 - [-] 127.0.0.1 - GET / - Started
+2026-02-20 18:03:39 - app.core.middleware - INFO - middleware.py:25 - [-] 127.0.0.1 - GET / - Completed 200 in 1.75ms
+2026-02-20 18:04:14 - app.core.middleware - INFO - middleware.py:20 - [-] 127.0.0.1 - GET / - Started
+2026-02-20 18:04:14 - app.core.middleware - INFO - middleware.py:25 - [-] 127.0.0.1 - GET / - Completed 200 in 1.57ms
+2026-02-20 18:07:22 - app.main - INFO - main.py:67 - Shutting down CultureSenseAI application...
