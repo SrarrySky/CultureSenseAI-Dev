@@ -245,6 +245,36 @@ open (待处理) → in_progress (处理中) → waiting (等待回复) → reso
 5. 会话结束
 6. 用户提交满意度评价
 
+### 数据库模型关系
+
+```
+Enterprise (企业)
+    ├── User (用户) [一对多]
+    │       ├── Expert (专家档案) [一对一]
+    │       ├── Ticket (工单) [一对多]
+    │       ├── TicketMessage (工单消息) [一对多]
+    │       └── LiveSupportSession (实时会话) [一对多]
+    │
+    ├── Ticket (工单) [一对多]
+    │       └── TicketMessage (消息) [一对多]
+    │
+    └── LiveSupportSession (实时会话) [一对多]
+            └── LiveSupportMessage (消息) [一对多]
+
+Expert (专家)
+    ├── assigned_tickets (指派的工单) [一对多]
+    └── live_sessions (实时会话) [一对多]
+```
+
+### 统计指标
+
+工单系统提供以下统计指标:
+
+- **基础统计**: 总数、各状态数量、按优先级/类别分布
+- **响应时间**: 平均首次响应时间 (小时)
+- **解决时间**: 平均工单解决时间 (小时)
+- **满意度**: 平均评分、评价数量
+
 ## 数据库迁移
 
 ### 创建迁移

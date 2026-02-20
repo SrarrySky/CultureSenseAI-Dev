@@ -121,6 +121,7 @@ class TicketStatsResponse(BaseModel):
     closed: int
     by_priority: dict
     by_category: dict
+    avg_response_time_hours: Optional[float] = None
     avg_resolution_time_hours: Optional[float] = None
 
 

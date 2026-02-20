@@ -46,6 +46,8 @@ class Enterprise(Base):
     
     users = relationship("User", back_populates="enterprise", cascade="all, delete-orphan")
     dashboard = relationship("EnterpriseDashboard", back_populates="enterprise", uselist=False, cascade="all, delete-orphan")
+    tickets = relationship("Ticket", back_populates="enterprise", foreign_keys="Ticket.enterprise_id")
+    live_sessions = relationship("LiveSupportSession", back_populates="enterprise", foreign_keys="LiveSupportSession.enterprise_id")
     
     __table_args__ = (
         Index('ix_enterprises_industry_status', 'industry', 'status'),
@@ -73,6 +75,10 @@ class User(Base):
     updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
     
     enterprise = relationship("Enterprise", back_populates="users")
+    expert_profile = relationship("Expert", back_populates="user", uselist=False, foreign_keys="Expert.user_id")
+    tickets = relationship("Ticket", back_populates="user", foreign_keys="Ticket.user_id")
+    ticket_messages = relationship("TicketMessage", back_populates="sender", foreign_keys="TicketMessage.sender_id")
+    live_sessions = relationship("LiveSupportSession", back_populates="user", foreign_keys="LiveSupportSession.user_id")
     
     __table_args__ = (
         Index('ix_users_enterprise_status', 'enterprise_id', 'status'),
@@ -219,9 +225,9 @@ class Ticket(Base):
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
     
-    user = relationship("User", foreign_keys=[user_id])
-    enterprise = relationship("Enterprise", foreign_keys=[enterprise_id])
-    assigned_expert = relationship("Expert", foreign_keys=[assigned_expert_id])
+    user = relationship("User", back_populates="tickets", foreign_keys=[user_id])
+    enterprise = relationship("Enterprise", back_populates="tickets", foreign_keys=[enterprise_id])
+    assigned_expert = relationship("Expert", back_populates="assigned_tickets", foreign_keys=[assigned_expert_id])
     messages = relationship("TicketMessage", back_populates="ticket", cascade="all, delete-orphan")
     
     __table_args__ = (
@@ -245,7 +251,7 @@ class TicketMessage(Base):
     created_at = Column(DateTime(timezone=True), server_default=func.now(), index=True)
     
     ticket = relationship("Ticket", back_populates="messages")
-    sender = relationship("User", foreign_keys=[sender_id])
+    sender = relationship("User", back_populates="ticket_messages", foreign_keys=[sender_id])
     
     __table_args__ = (
         Index('ix_ticket_messages_ticket_created', 'ticket_id', 'created_at'),
@@ -293,7 +299,9 @@ class Expert(Base):
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
     
-    user = relationship("User", foreign_keys=[user_id])
+    user = relationship("User", back_populates="expert_profile", foreign_keys=[user_id])
+    assigned_tickets = relationship("Ticket", back_populates="assigned_expert", foreign_keys="Ticket.assigned_expert_id")
+    live_sessions = relationship("LiveSupportSession", back_populates="expert", foreign_keys="LiveSupportSession.expert_id")
     
     __table_args__ = (
         Index('ix_experts_status_active', 'status', 'is_active'),
@@ -332,9 +340,9 @@ class LiveSupportSession(Base):
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
     
-    user = relationship("User", foreign_keys=[user_id])
-    enterprise = relationship("Enterprise", foreign_keys=[enterprise_id])
-    expert = relationship("Expert", foreign_keys=[expert_id])
+    user = relationship("User", back_populates="live_sessions", foreign_keys=[user_id])
+    enterprise = relationship("Enterprise", back_populates="live_sessions", foreign_keys=[enterprise_id])
+    expert = relationship("Expert", back_populates="live_sessions", foreign_keys=[expert_id])
     messages = relationship("LiveSupportMessage", back_populates="session", cascade="all, delete-orphan")
     
     __table_args__ = (

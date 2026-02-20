@@ -741,6 +741,35 @@ class CRUDTicket:
             Ticket.enterprise_id == enterprise_id if enterprise_id else True
         ).group_by(Ticket.category).all()
         
+        resolved_tickets = db.query(Ticket).filter(
+            Ticket.is_deleted == False,
+            Ticket.status.in_(["resolved", "closed"]),
+            Ticket.first_response_at.isnot(None),
+            Ticket.resolved_at.isnot(None)
+        )
+        if enterprise_id:
+            resolved_tickets = resolved_tickets.filter(Ticket.enterprise_id == enterprise_id)
+        
+        total_response_hours = 0
+        response_count = 0
+        for ticket in resolved_tickets.all():
+            if ticket.first_response_at and ticket.created_at:
+                delta = ticket.first_response_at - ticket.created_at
+                total_response_hours += delta.total_seconds() / 3600
+                response_count += 1
+        
+        avg_response_time_hours = round(total_response_hours / response_count, 2) if response_count > 0 else 0
+        
+        total_resolution_hours = 0
+        resolution_count = 0
+        for ticket in resolved_tickets.all():
+            if ticket.resolved_at and ticket.created_at:
+                delta = ticket.resolved_at - ticket.created_at
+                total_resolution_hours += delta.total_seconds() / 3600
+                resolution_count += 1
+        
+        avg_resolution_time_hours = round(total_resolution_hours / resolution_count, 2) if resolution_count > 0 else 0
+        
         return {
             "total": total,
             "open": open_count,
@@ -749,7 +778,9 @@ class CRUDTicket:
             "resolved": resolved,
             "closed": closed,
             "by_priority": dict(by_priority),
-            "by_category": dict(by_category)
+            "by_category": dict(by_category),
+            "avg_response_time_hours": avg_response_time_hours,
+            "avg_resolution_time_hours": avg_resolution_time_hours
         }
 
 
