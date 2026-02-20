@@ -9,6 +9,7 @@ import logging
 from app.services.zhipu import zhipu_service, ZhipuApiResponse
 from app.db.session import get_db
 from app.db.crud import crud_zhipu_api_log, crud_user, crud_enterprise_dashboard
+from app.api.deps import decode_token
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
@@ -48,11 +49,15 @@ class TrendScriptResponse(BaseModel):
 
 
 async def get_current_user_info(request: Request, db: Session = Depends(get_db)):
-    username = request.cookies.get("username")
-    if not username:
+    access_token = request.cookies.get("access_token")
+    if not access_token:
         return None, None
     
-    user = crud_user.get_by_username(db, username)
+    token_data = decode_token(access_token)
+    if not token_data:
+        return None, None
+    
+    user = crud_user.get_by_username(db, token_data.username)
     if not user:
         return None, None
     

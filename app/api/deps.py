@@ -1,6 +1,5 @@
 from typing import Generator, Optional
-from fastapi import Depends, HTTPException, status
-from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
+from fastapi import Depends, HTTPException, status, Request
 from jose import JWTError, jwt
 from datetime import datetime, timedelta
 from sqlalchemy.orm import Session
@@ -8,8 +7,6 @@ from app.db.session import get_db
 from app.db.crud import crud_user
 from app.core.config import settings
 from app.schemas.user import TokenData
-
-oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/v1/auth/login", auto_error=False)
 
 def create_access_token(data: dict, expires_delta: Optional[timedelta] = None) -> str:
     to_encode = data.copy()
@@ -42,7 +39,7 @@ def decode_token(token: str) -> Optional[TokenData]:
         return None
 
 def get_current_user(
-    token: Optional[str] = Depends(oauth2_scheme),
+    request: Request,
     db: Session = Depends(get_db)
 ):
     credentials_exception = HTTPException(
@@ -50,10 +47,12 @@ def get_current_user(
         detail="无法验证凭据",
         headers={"WWW-Authenticate": "Bearer"},
     )
-    if not token:
+    
+    access_token = request.cookies.get("access_token")
+    if not access_token:
         raise credentials_exception
     
-    token_data = decode_token(token)
+    token_data = decode_token(access_token)
     if token_data is None:
         raise credentials_exception
     
@@ -94,12 +93,13 @@ def get_current_platform_admin_user(current_user = Depends(get_current_user)):
     return current_user
 
 def get_optional_user(
-    token: Optional[str] = Depends(oauth2_scheme),
+    request: Request,
     db: Session = Depends(get_db)
 ):
-    if not token:
+    access_token = request.cookies.get("access_token")
+    if not access_token:
         return None
-    token_data = decode_token(token)
+    token_data = decode_token(access_token)
     if token_data is None:
         return None
     return crud_user.get_by_username(db, username=token_data.username)

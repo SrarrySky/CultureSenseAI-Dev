@@ -1,15 +1,12 @@
 from typing import Optional
-from fastapi import Depends, HTTPException, status
-from fastapi.security import OAuth2PasswordBearer
+from fastapi import Depends, HTTPException, status, Request
 from sqlalchemy.orm import Session
 from app.db.session import get_db
 from app.db.crud import crud_user
 from app.api.deps import decode_token
 
-oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/v1/auth/login", auto_error=False)
-
 def get_current_platform_admin_user(
-    token: Optional[str] = Depends(oauth2_scheme),
+    request: Request,
     db: Session = Depends(get_db)
 ):
     credentials_exception = HTTPException(
@@ -17,10 +14,12 @@ def get_current_platform_admin_user(
         detail="无法验证凭据",
         headers={"WWW-Authenticate": "Bearer"},
     )
-    if not token:
+    
+    access_token = request.cookies.get("access_token")
+    if not access_token:
         raise credentials_exception
     
-    token_data = decode_token(token)
+    token_data = decode_token(access_token)
     if token_data is None:
         raise credentials_exception
     
