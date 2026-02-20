@@ -3,12 +3,33 @@ __pycache__/
 *.pyc
 *.pyo
 *.pyd
+*.egg-info/
+*.egg
+dist/
+build/
 
 # venv
 .venv/
+venv/
+ENV/
 
 # VSCode
 .vscode/
 
+# IDE
+.idea/
+
 # Env
 .env
+
+# Database
+*.db
+*.sqlite
+*.sqlite3
+
+# Logs
+logs/
+*.log
+
+# Alembic
+alembic/versions/*.pyc

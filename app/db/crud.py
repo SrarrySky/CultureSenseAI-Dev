@@ -15,21 +15,33 @@ def verify_password(plain_password: str, hashed_password: str) -> bool:
     return bcrypt.checkpw(plain_password.encode('utf-8'), hashed_password.encode('utf-8'))
 
 class CRUDUser:
-    def get(self, db: Session, user_id: int) -> Optional[User]:
-        return db.query(User).filter(User.id == user_id).first()
+    def get(self, db: Session, user_id: int, include_deleted: bool = False) -> Optional[User]:
+        query = db.query(User).filter(User.id == user_id)
+        if not include_deleted:
+            query = query.filter(User.is_deleted == False)
+        return query.first()
     
-    def get_by_email(self, db: Session, email: str) -> Optional[User]:
-        return db.query(User).filter(User.email == email).first()
+    def get_by_email(self, db: Session, email: str, include_deleted: bool = False) -> Optional[User]:
+        query = db.query(User).filter(User.email == email)
+        if not include_deleted:
+            query = query.filter(User.is_deleted == False)
+        return query.first()
     
-    def get_by_username(self, db: Session, username: str) -> Optional[User]:
-        return db.query(User).filter(User.username == username).first()
+    def get_by_username(self, db: Session, username: str, include_deleted: bool = False) -> Optional[User]:
+        query = db.query(User).filter(User.username == username)
+        if not include_deleted:
+            query = query.filter(User.is_deleted == False)
+        return query.first()
     
     def get_multi(self, db: Session, skip: int = 0, limit: int = 100, 
                   enterprise_id: Optional[int] = None,
                   status: Optional[str] = None,
                   is_admin: Optional[bool] = None,
-                  search: Optional[str] = None) -> List[User]:
+                  search: Optional[str] = None,
+                  include_deleted: bool = False) -> List[User]:
         query = db.query(User)
+        if not include_deleted:
+            query = query.filter(User.is_deleted == False)
         if enterprise_id is not None:
             query = query.filter(User.enterprise_id == enterprise_id)
         if status:
@@ -48,8 +60,11 @@ class CRUDUser:
     
     def get_count(self, db: Session, enterprise_id: Optional[int] = None,
                   status: Optional[str] = None,
-                  is_admin: Optional[bool] = None) -> int:
+                  is_admin: Optional[bool] = None,
+                  include_deleted: bool = False) -> int:
         query = db.query(func.count(User.id))
+        if not include_deleted:
+            query = query.filter(User.is_deleted == False)
         if enterprise_id is not None:
             query = query.filter(User.enterprise_id == enterprise_id)
         if status:
@@ -90,11 +105,24 @@ class CRUDUser:
         db.refresh(db_user)
         return db_user
     
-    def delete(self, db: Session, user_id: int) -> bool:
-        db_user = self.get(db, user_id)
+    def delete(self, db: Session, user_id: int, hard_delete: bool = False) -> bool:
+        db_user = self.get(db, user_id, include_deleted=True)
         if not db_user:
             return False
-        db.delete(db_user)
+        if hard_delete:
+            db.delete(db_user)
+        else:
+            db_user.is_deleted = True
+            db_user.deleted_at = datetime.utcnow()
+        db.commit()
+        return True
+    
+    def restore(self, db: Session, user_id: int) -> bool:
+        db_user = self.get(db, user_id, include_deleted=True)
+        if not db_user or not db_user.is_deleted:
+            return False
+        db_user.is_deleted = False
+        db_user.deleted_at = None
         db.commit()
         return True
     
@@ -113,17 +141,26 @@ class CRUDUser:
             db.commit()
 
 class CRUDEnterprise:
-    def get(self, db: Session, enterprise_id: int) -> Optional[Enterprise]:
-        return db.query(Enterprise).filter(Enterprise.id == enterprise_id).first()
+    def get(self, db: Session, enterprise_id: int, include_deleted: bool = False) -> Optional[Enterprise]:
+        query = db.query(Enterprise).filter(Enterprise.id == enterprise_id)
+        if not include_deleted:
+            query = query.filter(Enterprise.is_deleted == False)
+        return query.first()
     
-    def get_by_name(self, db: Session, name: str) -> Optional[Enterprise]:
-        return db.query(Enterprise).filter(Enterprise.name == name).first()
+    def get_by_name(self, db: Session, name: str, include_deleted: bool = False) -> Optional[Enterprise]:
+        query = db.query(Enterprise).filter(Enterprise.name == name)
+        if not include_deleted:
+            query = query.filter(Enterprise.is_deleted == False)
+        return query.first()
     
     def get_multi(self, db: Session, skip: int = 0, limit: int = 100,
                   status: Optional[str] = None,
                   industry: Optional[str] = None,
-                  search: Optional[str] = None) -> List[Enterprise]:
+                  search: Optional[str] = None,
+                  include_deleted: bool = False) -> List[Enterprise]:
         query = db.query(Enterprise)
+        if not include_deleted:
+            query = query.filter(Enterprise.is_deleted == False)
         if status:
             query = query.filter(Enterprise.status == status)
         if industry:
@@ -139,8 +176,11 @@ class CRUDEnterprise:
         return query.offset(skip).limit(limit).all()
     
     def get_count(self, db: Session, status: Optional[str] = None,
-                  industry: Optional[str] = None) -> int:
+                  industry: Optional[str] = None,
+                  include_deleted: bool = False) -> int:
         query = db.query(func.count(Enterprise.id))
+        if not include_deleted:
+            query = query.filter(Enterprise.is_deleted == False)
         if status:
             query = query.filter(Enterprise.status == status)
         if industry:
@@ -165,26 +205,47 @@ class CRUDEnterprise:
         db.refresh(db_enterprise)
         return db_enterprise
     
-    def delete(self, db: Session, enterprise_id: int) -> bool:
-        db_enterprise = self.get(db, enterprise_id)
+    def delete(self, db: Session, enterprise_id: int, hard_delete: bool = False) -> bool:
+        db_enterprise = self.get(db, enterprise_id, include_deleted=True)
         if not db_enterprise:
             return False
-        db.delete(db_enterprise)
+        if hard_delete:
+            db.delete(db_enterprise)
+        else:
+            db_enterprise.is_deleted = True
+            db_enterprise.deleted_at = datetime.utcnow()
         db.commit()
         return True
     
-    def get_stats(self, db: Session) -> Dict[str, Any]:
-        total = db.query(func.count(Enterprise.id)).scalar()
+    def restore(self, db: Session, enterprise_id: int) -> bool:
+        db_enterprise = self.get(db, enterprise_id, include_deleted=True)
+        if not db_enterprise or not db_enterprise.is_deleted:
+            return False
+        db_enterprise.is_deleted = False
+        db_enterprise.deleted_at = None
+        db.commit()
+        return True
+    
+    def get_stats(self, db: Session, include_deleted: bool = False) -> Dict[str, Any]:
+        query = db.query(Enterprise)
+        if not include_deleted:
+            query = query.filter(Enterprise.is_deleted == False)
+        total = query.count()
         active = db.query(func.count(Enterprise.id)).filter(
-            Enterprise.status == "active"
+            Enterprise.status == "active",
+            Enterprise.is_deleted == False if not include_deleted else True
         ).scalar()
         by_industry = db.query(
             Enterprise.industry,
             func.count(Enterprise.id)
+        ).filter(
+            Enterprise.is_deleted == False if not include_deleted else True
         ).group_by(Enterprise.industry).all()
         by_scale = db.query(
             Enterprise.scale,
             func.count(Enterprise.id)
+        ).filter(
+            Enterprise.is_deleted == False if not include_deleted else True
         ).group_by(Enterprise.scale).all()
         return {
             "total": total,
