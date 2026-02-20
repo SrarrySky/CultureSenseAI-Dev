@@ -2,7 +2,7 @@
 
 ## 项目概述
 
-CultureSenseAI 是一个企业文化感知AI平台，提供企业管理和AI分析功能。
+CultureSenseAI 是一个企业文化感知AI平台，提供企业管理、AI分析和工单服务功能。
 
 ## 技术栈
 
@@ -11,6 +11,9 @@ CultureSenseAI 是一个企业文化感知AI平台，提供企业管理和AI分�
 - **ORM**: SQLAlchemy
 - **认证**: JWT Token
 - **AI服务**: 智谱AI API
+- **数据库迁移**: Alembic
+- **容器化**: Docker / Docker Compose
+- **CI/CD**: GitHub Actions
 
 ## 项目结构
 
@@ -20,24 +23,49 @@ CultureSenseAI-Dev/
 │   ├── api/                 # API 路由
 │   │   ├── v1/              # v1 版本 API
 │   │   │   ├── endpoints/   # 端点实现
+│   │   │   │   ├── admin.py       # 管理员接口
+│   │   │   │   ├── ai.py          # AI服务接口
+│   │   │   │   ├── enterprises.py # 企业管理接口
+│   │   │   │   ├── experts.py     # 专家管理接口
+│   │   │   │   ├── health.py      # 健康检查接口
+│   │   │   │   ├── live-support.py # 实时支持接口
+│   │   │   │   ├── tickets.py     # 工单管理接口
+│   │   │   │   └── users.py       # 用户认证接口
 │   │   │   └── api.py       # 路由注册
 │   │   ├── deps.py          # 依赖注入
 │   │   └── admin_deps.py    # 管理员依赖
 │   ├── core/                # 核心配置
 │   │   ├── config.py        # 配置管理
-│   │   ├── logging.py       # 日志配置
-│   │   └── middleware.py    # 中间件
+│   │   ├── logging.py       # 日志配置 (JSON格式)
+│   │   └── middleware.py    # 中间件 (登录限流等)
 │   ├── db/                  # 数据库
 │   │   ├── models.py        # 数据模型
 │   │   ├── crud.py          # CRUD 操作
 │   │   └── session.py       # 会话管理
 │   ├── schemas/             # Pydantic 模型
+│   │   ├── enterprise.py    # 企业相关模型
+│   │   ├── support.py       # 实时支持模型
+│   │   ├── ticket.py        # 工单相关模型
+│   │   └── user.py          # 用户相关模型
 │   ├── services/            # 业务服务
+│   │   └── zhipu.py         # 智谱AI服务
 │   ├── tests/               # 测试用例
+│   │   ├── conftest.py      # 测试配置
+│   │   ├── test_api.py      # API测试
+│   │   └── test_health.py   # 健康检查测试
 │   └── main.py              # 应用入口
 ├── alembic/                 # 数据库迁移
 ├── pages/                   # 前端页面
+│   ├── CultureSenseAI.html  # 主控制台
+│   ├── admin.html           # 管理员页面
+│   ├── admin_dashboard.html # 管理仪表盘
+│   ├── api_test.html        # API测试页面
+│   ├── expert-service.html  # 专家服务页面
+│   ├── live-support.html    # 实时支持页面
+│   ├── login.html           # 登录页面
+│   └── tickets.html         # 工单管理页面
 ├── static/                  # 静态资源
+├── .github/workflows/       # GitHub Actions CI/CD
 ├── Dockerfile               # Docker 配置
 ├── docker-compose.yml       # Docker Compose 配置
 └── requirements.txt         # Python 依赖
@@ -109,6 +137,18 @@ docker-compose down
 - Swagger UI: http://localhost:8000/docs
 - ReDoc: http://localhost:8000/redoc
 
+### API 端点概览
+
+| 模块 | 路径 | 说明 |
+|------|------|------|
+| 认证 | `/api/v1/auth` | 用户登录、注册、密码管理 |
+| 企业 | `/api/v1/enterprises` | 企业管理 |
+| 管理 | `/api/v1/admin` | 平台管理功能 |
+| AI | `/api/v1/ai` | AI分析服务 |
+| 工单 | `/api/v1/tickets` | 工单管理 |
+| 专家 | `/api/v1/experts` | 专家管理 |
+| 实时支持 | `/api/v1/live-support` | 在线客服 |
+
 ## 认证机制
 
 ### JWT Token
@@ -124,6 +164,86 @@ docker-compose down
 - **普通用户**: 只能访问自己所属企业的数据
 - **企业管理员**: 可以管理本企业的用户和数据
 - **平台管理员**: 可以管理所有企业和用户
+
+### 登录限流
+
+系统实现了登录速率限制，防止暴力破解:
+- 默认每个IP每分钟最多5次登录尝试
+- 超过限制将返回429错误
+
+## 数据库模型
+
+### 核心模型
+
+| 模型 | 说明 |
+|------|------|
+| User | 用户信息 |
+| Enterprise | 企业信息 |
+| AuditLog | 审计日志 |
+| SystemConfig | 系统配置 |
+| ZhipuApiLog | AI调用日志 |
+| EnterpriseDashboard | 企业仪表盘 |
+
+### 工单服务模型
+
+| 模型 | 说明 |
+|------|------|
+| Ticket | 工单信息 |
+| TicketMessage | 工单消息 |
+| Expert | 专家信息 |
+| LiveSupportSession | 实时支持会话 |
+| LiveSupportMessage | 实时支持消息 |
+
+### 软删除
+
+以下模型支持软删除:
+- User
+- Enterprise
+- Ticket
+
+软删除的数据不会真正从数据库删除，而是标记 `is_deleted=True`。
+
+## 工单服务系统
+
+### 功能概述
+
+工单服务系统提供完整的客户支持解决方案:
+
+1. **工单管理**: 创建、跟踪、处理工单
+2. **专家分配**: 将工单分配给合适的专家
+3. **实时支持**: 在线客服实时聊天
+4. **满意度评价**: 服务质量反馈
+
+### 工单状态流转
+
+```
+open (待处理) → in_progress (处理中) → waiting (等待回复) → resolved (已解决) → closed (已关闭)
+```
+
+### 工单优先级
+
+- `low`: 低优先级
+- `medium`: 中优先级 (默认)
+- `high`: 高优先级
+- `urgent`: 紧急
+
+### 工单类别
+
+- `technical`: 技术问题
+- `business`: 业务咨询
+- `feature`: 功能建议
+- `complaint`: 投诉反馈
+- `consultation`: 咨询服务
+- `other`: 其他
+
+### 实时支持流程
+
+1. 用户发起实时支持请求
+2. 进入等待队列
+3. 专家接入会话
+4. 实时聊天沟通
+5. 会话结束
+6. 用户提交满意度评价
 
 ## 数据库迁移
 
@@ -172,19 +292,53 @@ pytest app/tests/ -v --cov=app --cov-report=html
 
 ## 健康检查
 
-- `/health` - 完整健康检查（含数据库）
+- `/health` - 完整健康检查（含数据库连接检查）
 - `/health/ready` - 就绪探针（Kubernetes）
 - `/health/live` - 存活探针（Kubernetes）
+
+健康检查响应示例:
+```json
+{
+    "status": "healthy",
+    "database": "connected",
+    "timestamp": "2024-01-01T00:00:00Z"
+}
+```
 
 ## 环境变量
 
 | 变量名 | 说明 | 默认值 |
 |--------|------|--------|
-| SECRET_KEY | JWT 密钥 | - |
+| SECRET_KEY | JWT 密钥 (生产环境必填) | - |
 | DATABASE_URL | 数据库连接 | sqlite:///./test.db |
 | ZHIPU_API_KEY | 智谱AI密钥 | - |
 | ENVIRONMENT | 运行环境 | development |
 | ACCESS_TOKEN_EXPIRE_MINUTES | Token有效期(分钟) | 30 |
+| LOGIN_RATE_LIMIT_PER_MINUTE | 登录限流次数 | 5 |
+
+## CI/CD
+
+项目使用 GitHub Actions 进行持续集成:
+
+- **触发条件**: push 到 main 分支，或 Pull Request
+- **测试**: 自动运行 pytest
+- **构建**: 构建 Docker 镜像
+- **部署**: 自动部署到生产环境
+
+配置文件: `.github/workflows/ci.yml`
+
+## 前端页面
+
+| 页面 | 文件 | 说明 |
+|------|------|------|
+| 主控制台 | CultureSenseAI.html | AI决策参谋、数据看板 |
+| 登录 | login.html | 用户登录 |
+| 管理员 | admin.html | 管理员入口 |
+| 管理仪表盘 | admin_dashboard.html | 管理员仪表盘 |
+| 工单管理 | tickets.html | 工单提交和管理 |
+| 专家服务 | expert-service.html | 专家工作台 |
+| 实时支持 | live-support.html | 在线客服聊天 |
+| API测试 | api_test.html | API测试工具 |
 
 ## 常见问题
 
@@ -196,3 +350,32 @@ pytest app/tests/ -v --cov=app --cov-report=html
 
 ### 3. 智谱AI调用失败
 检查 ZHIPU_API_KEY 是否正确配置
+
+### 4. 登录频繁失败
+检查是否触发了登录限流，等待一分钟后重试
+
+### 5. 数据库迁移失败
+确保数据库文件有写入权限，检查迁移脚本是否正确
+
+## 开发规范
+
+### 代码风格
+
+- 使用 Python 类型注解
+- 遵循 PEP 8 规范
+- 函数和类添加文档字符串
+
+### 提交规范
+
+- `feat`: 新功能
+- `fix`: 修复bug
+- `docs`: 文档更新
+- `refactor`: 代码重构
+- `test`: 测试相关
+
+### 分支管理
+
+- `main`: 生产分支
+- `develop`: 开发分支
+- `feature/*`: 功能分支
+- `hotfix/*`: 热修复分支
