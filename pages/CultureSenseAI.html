@@ -5,14 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>CultureSense AI | Enterprise Console</title>
 
-  <!-- 基础依赖 -->
-  <script src="https://cdn.jsdelivr.net/npm/vue@3.3.4/dist/vue.global.prod.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
-  <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet">
+  <!-- 基础依赖 - 使用国内 CDN 加速 -->
+  <script src="https://unpkg.com/vue@3.3.4/dist/vue.global.prod.js"></script>
+  <script src="https://unpkg.com/echarts@5.4.3/dist/echarts.min.js"></script>
+  <link href="https://unpkg.com/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet">
 
   <!-- ✅ Markdown 解析 + 安全净化（避免 XSS） -->
-  <script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/dompurify@3.0.11/dist/purify.min.js"></script>
+  <script src="https://unpkg.com/marked@12.0.2/marked.min.js"></script>
+  <script src="https://unpkg.com/dompurify@3.0.11/dist/purify.min.js"></script>
 
   <style>
     :root {
@@ -983,8 +983,15 @@
     }
   };
 
+  const hideLoadingMask = () => {
+    const mask = document.getElementById('loading-mask');
+    if (mask) mask.style.display = 'none';
+  };
+
+  setTimeout(hideLoadingMask, 1500);
+
   window.addEventListener('load', () => {
-    document.getElementById('loading-mask').style.display = 'none';
+    hideLoadingMask();
 
     const { createApp, ref, reactive, computed, onMounted, nextTick, watch } = Vue;
 

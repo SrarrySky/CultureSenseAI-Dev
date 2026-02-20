@@ -24,3 +24,21 @@
 2026-02-19 15:40:31,602 - sqlalchemy.engine.Engine - INFO - COMMIT
 2026-02-19 15:40:31,602 - app.db.session - INFO - Database tables created successfully
 2026-02-19 15:40:31,604 - app.main - INFO - 数据库初始化完成
+2026-02-20 17:55:53 - app.main - INFO - main.py:59 - Starting CultureSenseAI application...
+2026-02-20 17:55:53 - app.main - INFO - main.py:60 - Initializing database...
+2026-02-20 17:55:53 - app.db.session - INFO - session.py:61 - Database tables created successfully
+2026-02-20 17:55:53 - app.main - INFO - main.py:62 - Database initialization completed
+2026-02-20 17:55:53 - app.main - INFO - main.py:63 - Application started successfully - CultureSenseAI v1.0.0
+2026-02-20 17:55:57 - app.core.middleware - INFO - middleware.py:20 - [-] 127.0.0.1 - GET / - Started
+2026-02-20 17:55:57 - app.core.middleware - INFO - middleware.py:25 - [-] 127.0.0.1 - GET / - Completed 302 in 2.66ms
+2026-02-20 17:55:57 - app.core.middleware - INFO - middleware.py:20 - [-] 127.0.0.1 - GET /login - Started
+2026-02-20 17:55:57 - app.core.middleware - INFO - middleware.py:25 - [-] 127.0.0.1 - GET /login - Completed 200 in 3.80ms
+2026-02-20 17:55:57 - app.core.middleware - INFO - middleware.py:20 - [-] 127.0.0.1 - GET /static/images/CultureSenseAI.jpg - Started
+2026-02-20 17:55:57 - app.core.middleware - INFO - middleware.py:25 - [-] 127.0.0.1 - GET /static/images/CultureSenseAI.jpg - Completed 200 in 128.60ms
+2026-02-20 17:55:57 - app.core.middleware - INFO - middleware.py:20 - [-] 127.0.0.1 - GET /favicon.ico - Started
+2026-02-20 17:55:57 - app.core.middleware - INFO - middleware.py:25 - [-] 127.0.0.1 - GET /favicon.ico - Completed 404 in 1.53ms
+2026-02-20 17:55:59 - app.core.middleware - INFO - middleware.py:20 - [-] 127.0.0.1 - POST /login - Started
+2026-02-20 17:55:59 - app.main - INFO - main.py:105 - User logged in: admin
+2026-02-20 17:55:59 - app.core.middleware - INFO - middleware.py:25 - [-] 127.0.0.1 - POST /login - Completed 302 in 321.87ms
+2026-02-20 17:55:59 - app.core.middleware - INFO - middleware.py:20 - [-] 127.0.0.1 - GET / - Started
+2026-02-20 17:55:59 - app.core.middleware - INFO - middleware.py:25 - [-] 127.0.0.1 - GET / - Completed 200 in 1.54ms
