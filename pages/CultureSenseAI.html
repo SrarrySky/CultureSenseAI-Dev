@@ -594,22 +594,28 @@
         <div class="grid-4">
           <div class="card">
             <div style="color: #666; font-size: 12px;">Total Impressions</div>
-            <div style="font-size: 24px; font-weight: 700; margin-top: 4px;">24.5 M</div>
-            <div style="color: #00A854; font-size: 12px; margin-top: 4px;">↑ 12.5% WoW</div>
+            <div style="font-size: 24px; font-weight: 700; margin-top: 4px;">{{ formatNumber(dashboardData.total_impressions) }}</div>
+            <div :style="{color: dashboardData.impressions_change >= 0 ? '#00A854' : '#E02020', fontSize: '12px', marginTop: '4px'}">
+              {{ dashboardData.impressions_change >= 0 ? '↑' : '↓' }} {{ Math.abs(dashboardData.impressions_change) }}% WoW
+            </div>
           </div>
           <div class="card">
             <div style="color: #666; font-size: 12px;">Avg. CTR</div>
-            <div style="font-size: 24px; font-weight: 700; margin-top: 4px;">3.2%</div>
-            <div style="color: #E02020; font-size: 12px; margin-top: 4px;">↓ 0.4%</div>
+            <div style="font-size: 24px; font-weight: 700; margin-top: 4px;">{{ dashboardData.avg_ctr }}%</div>
+            <div :style="{color: dashboardData.ctr_change >= 0 ? '#00A854' : '#E02020', fontSize: '12px', marginTop: '4px'}">
+              {{ dashboardData.ctr_change >= 0 ? '↑' : '↓' }} {{ Math.abs(dashboardData.ctr_change) }}%
+            </div>
           </div>
           <div class="card">
             <div style="color: #666; font-size: 12px;">Est. GMV (Revenue)</div>
-            <div style="font-size: 24px; font-weight: 700; margin-top: 4px;">$842,000</div>
-            <div style="color: #00A854; font-size: 12px; margin-top: 4px;">↑ 8.2% pacing</div>
+            <div style="font-size: 24px; font-weight: 700; margin-top: 4px;">${{ formatCurrency(dashboardData.est_gmv) }}</div>
+            <div :style="{color: dashboardData.gmv_change >= 0 ? '#00A854' : '#E02020', fontSize: '12px', marginTop: '4px'}">
+              {{ dashboardData.gmv_change >= 0 ? '↑' : '↓' }} {{ Math.abs(dashboardData.gmv_change) }}% pacing
+            </div>
           </div>
           <div class="card">
             <div style="color: #666; font-size: 12px;">Risk Intercepted</div>
-            <div style="font-size: 24px; font-weight: 700; margin-top: 4px;">15</div>
+            <div style="font-size: 24px; font-weight: 700; margin-top: 4px;">{{ dashboardData.risk_intercepted }}</div>
             <div style="color: #666; font-size: 12px; margin-top: 4px;">Auto-Protected</div>
           </div>
         </div>
@@ -618,7 +624,7 @@
           <div class="card">
             <div class="card-header">
               <div class="card-title">全平台流量趋势</div>
-              <button class="btn" @click="simulateExport">导出数据</button>
+              <button class="btn" @click="refreshDashboard"><i class="ri-refresh-line"></i> 刷新</button>
             </div>
             <div id="chart-dash-main" class="chart-box"></div>
           </div>
@@ -1052,6 +1058,48 @@
 
         const aiReport = reactive({ loading: false, generated: false });
 
+        const dashboardData = reactive({
+          total_impressions: 24500000,
+          impressions_change: 12.5,
+          avg_ctr: 3.2,
+          ctr_change: -0.4,
+          est_gmv: 842000,
+          gmv_change: 8.2,
+          risk_intercepted: 15,
+          traffic_trend: [],
+          category_sales: []
+        });
+
+        const formatNumber = (num) => {
+          if (num >= 1000000) {
+            return (num / 1000000).toFixed(1) + ' M';
+          } else if (num >= 1000) {
+            return (num / 1000).toFixed(1) + ' K';
+          }
+          return num.toString();
+        };
+
+        const formatCurrency = (num) => {
+          return num.toLocaleString('en-US', { maximumFractionDigits: 0 });
+        };
+
+        const fetchDashboardData = async () => {
+          try {
+            const response = await fetch(`${API_ADAPTER.baseUrl}/dashboard`);
+            if (response.ok) {
+              const data = await response.json();
+              Object.assign(dashboardData, data);
+            }
+          } catch (err) {
+            console.error('获取Dashboard数据失败:', err);
+          }
+        };
+
+        const refreshDashboard = async () => {
+          await fetchDashboardData();
+          initCharts();
+        };
+
         const trendData = ref([
           { name: "Watery Sunscreen", country: "Thailand", platform: "TikTok", vol: "2.4M", days: 14, score: 95, tags: "SPF50+, Rainy Season" },
           { name: "Glass Skin Serum", country: "Vietnam", platform: "Shopee", vol: "1.8M", days: 21, score: 88, tags: "Niacinamide, Glow" },
@@ -1380,16 +1428,28 @@
           for (let k in charts) if (charts[k]) charts[k].dispose();
 
           if (currentView.value === 'dash') {
+            const trafficData = dashboardData.traffic_trend.length > 0 
+              ? dashboardData.traffic_trend.map(item => item.value / 10000)
+              : [120, 132, 101, 134, 90, 230, 210];
+            const trafficDays = dashboardData.traffic_trend.length > 0
+              ? dashboardData.traffic_trend.map(item => item.day)
+              : ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+            
             charts['c1'] = echarts.init(document.getElementById('chart-dash-main'));
             charts['c1'].setOption({
               tooltip: { trigger:'axis' }, grid: { left:40, right:20, top:20, bottom:20 },
-              xAxis: { type:'category', data:['Mon','Tue','Wed','Thu','Fri','Sat','Sun'] }, yAxis: { type:'value' },
-              series: [{ type:'line', smooth:true, data:[120,132,101,134,90,230,210], itemStyle:{ color:'#006EFF' }, areaStyle:{ opacity:0.1 } }]
+              xAxis: { type:'category', data: trafficDays }, yAxis: { type:'value' },
+              series: [{ type:'line', smooth:true, data: trafficData, itemStyle:{ color:'#006EFF' }, areaStyle:{ opacity:0.1 } }]
             });
+            
+            const categoryData = dashboardData.category_sales.length > 0
+              ? dashboardData.category_sales
+              : [{value:1048,name:'Skincare'},{value:735,name:'Makeup'},{value:580,name:'Body'}];
+            
             charts['c2'] = echarts.init(document.getElementById('chart-dash-pie'));
             charts['c2'].setOption({
               tooltip: { trigger:'item' },
-              series: [{ type:'pie', radius:['40%','70%'], data:[{value:1048,name:'Skincare'},{value:735,name:'Makeup'},{value:580,name:'Body'}] }]
+              series: [{ type:'pie', radius:['40%','70%'], data: categoryData }]
             });
           } else if (currentView.value === 'trend') {
             charts['c3'] = echarts.init(document.getElementById('chart-trend-radar'));
@@ -1431,13 +1491,14 @@
           initCharts();
           window.addEventListener('resize', () => { for (let k in charts) charts[k].resize(); });
           
-          // 使用服务器端注入的is_admin信息
           isAdmin.value = window.isAdmin || false;
+          fetchDashboardData();
         });
 
         return {
           currentView, pageTitles, switchView,
-          trendData, trendDataLoading, roi, riskLogs, computedROAS, computedRevenue,
+          trendData, trendDataLoading, dashboardData, formatNumber, formatCurrency, fetchDashboardData, refreshDashboard,
+          roi, riskLogs, computedROAS, computedRevenue,
           aiReport, generateAIReport,
           triggerRealUpload, handleFileChange, fileInput,
           showChatWindow, toggleChatWindow,
@@ -1445,7 +1506,6 @@
           regenerateData, simulateDoc, simulateExport, simulateConfig, saveEndpoint,
           hasRiskResult,
 
-          // User menu
           showUserMenu, toggleUserMenu, logout,
           showUserProfile, closeUserProfile, goToAdminPage, isAdmin,
 

@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, DateTime, Boolean, Text, ForeignKey, Enum as SQLEnum
+from sqlalchemy import Column, Integer, String, DateTime, Boolean, Text, ForeignKey, Enum as SQLEnum, Float, JSON
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
 from app.db.session import Base
@@ -39,6 +39,7 @@ class Enterprise(Base):
     updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
     
     users = relationship("User", back_populates="enterprise", cascade="all, delete-orphan")
+    dashboard = relationship("EnterpriseDashboard", back_populates="enterprise", uselist=False, cascade="all, delete-orphan")
 
 class User(Base):
     __tablename__ = "users"
@@ -109,3 +110,26 @@ class ZhipuApiLog(Base):
     
     user = relationship("User", foreign_keys=[user_id])
     enterprise = relationship("Enterprise", foreign_keys=[enterprise_id])
+
+
+class EnterpriseDashboard(Base):
+    __tablename__ = "enterprise_dashboards"
+    
+    id = Column(Integer, primary_key=True, index=True)
+    enterprise_id = Column(Integer, ForeignKey("enterprises.id", ondelete="CASCADE"), unique=True, index=True, nullable=False)
+    
+    total_impressions = Column(Float, default=24500000.0)
+    impressions_change = Column(Float, default=12.5)
+    avg_ctr = Column(Float, default=3.2)
+    ctr_change = Column(Float, default=-0.4)
+    est_gmv = Column(Float, default=842000.0)
+    gmv_change = Column(Float, default=8.2)
+    risk_intercepted = Column(Integer, default=15)
+    
+    traffic_trend = Column(JSON, default=list)
+    category_sales = Column(JSON, default=list)
+    
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+    
+    enterprise = relationship("Enterprise", back_populates="dashboard")

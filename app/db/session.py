@@ -56,7 +56,7 @@ def get_db():
         db.close()
 
 def init_db():
-    from app.db.models import User, Enterprise
+    from app.db.models import User, Enterprise, EnterpriseDashboard
     Base.metadata.create_all(bind=engine)
     logger.info("Database tables created successfully")
 

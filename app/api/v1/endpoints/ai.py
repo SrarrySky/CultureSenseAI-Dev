@@ -8,7 +8,7 @@ import logging
 
 from app.services.zhipu import zhipu_service, ZhipuApiResponse
 from app.db.session import get_db
-from app.db.crud import crud_zhipu_api_log, crud_user
+from app.db.crud import crud_zhipu_api_log, crud_user, crud_enterprise_dashboard
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
@@ -138,6 +138,103 @@ async def analyze_risk(
             ip_address=ip_address,
             user_agent=user_agent,
         )
+
+
+class TrafficTrendItem(BaseModel):
+    day: str
+    value: int
+
+
+class CategorySalesItem(BaseModel):
+    name: str
+    value: int
+
+
+class DashboardResponse(BaseModel):
+    total_impressions: float
+    impressions_change: float
+    avg_ctr: float
+    ctr_change: float
+    est_gmv: float
+    gmv_change: float
+    risk_intercepted: int
+    traffic_trend: List[TrafficTrendItem]
+    category_sales: List[CategorySalesItem]
+
+
+class DashboardUpdateRequest(BaseModel):
+    total_impressions: Optional[float] = None
+    impressions_change: Optional[float] = None
+    avg_ctr: Optional[float] = None
+    ctr_change: Optional[float] = None
+    est_gmv: Optional[float] = None
+    gmv_change: Optional[float] = None
+    risk_intercepted: Optional[int] = None
+    traffic_trend: Optional[List[TrafficTrendItem]] = None
+    category_sales: Optional[List[CategorySalesItem]] = None
+
+
+@router.get("/dashboard", response_model=DashboardResponse)
+async def get_dashboard(
+    http_request: Request,
+    db: Session = Depends(get_db)
+):
+    user_id, enterprise_id = await get_current_user_info(http_request, db)
+    
+    if not enterprise_id:
+        raise HTTPException(status_code=400, detail="用户未关联企业")
+    
+    dashboard = crud_enterprise_dashboard.get_or_create(db, enterprise_id)
+    
+    return DashboardResponse(
+        total_impressions=dashboard.total_impressions,
+        impressions_change=dashboard.impressions_change,
+        avg_ctr=dashboard.avg_ctr,
+        ctr_change=dashboard.ctr_change,
+        est_gmv=dashboard.est_gmv,
+        gmv_change=dashboard.gmv_change,
+        risk_intercepted=dashboard.risk_intercepted,
+        traffic_trend=[TrafficTrendItem(**item) for item in (dashboard.traffic_trend or [])],
+        category_sales=[CategorySalesItem(**item) for item in (dashboard.category_sales or [])]
+    )
+
+
+@router.put("/dashboard", response_model=DashboardResponse)
+async def update_dashboard(
+    request: DashboardUpdateRequest,
+    http_request: Request,
+    db: Session = Depends(get_db)
+):
+    user_id, enterprise_id = await get_current_user_info(http_request, db)
+    
+    if not enterprise_id:
+        raise HTTPException(status_code=400, detail="用户未关联企业")
+    
+    update_data = request.model_dump(exclude_unset=True)
+    
+    if request.traffic_trend:
+        update_data['traffic_trend'] = [item.model_dump() for item in request.traffic_trend]
+    if request.category_sales:
+        update_data['category_sales'] = [item.model_dump() for item in request.category_sales]
+    
+    dashboard = crud_enterprise_dashboard.update(db, enterprise_id, update_data)
+    
+    if not dashboard:
+        raise HTTPException(status_code=404, detail="Dashboard 数据不存在")
+    
+    logger.info(f"Dashboard updated for enterprise {enterprise_id}")
+    
+    return DashboardResponse(
+        total_impressions=dashboard.total_impressions,
+        impressions_change=dashboard.impressions_change,
+        avg_ctr=dashboard.avg_ctr,
+        ctr_change=dashboard.ctr_change,
+        est_gmv=dashboard.est_gmv,
+        gmv_change=dashboard.gmv_change,
+        risk_intercepted=dashboard.risk_intercepted,
+        traffic_trend=[TrafficTrendItem(**item) for item in (dashboard.traffic_trend or [])],
+        category_sales=[CategorySalesItem(**item) for item in (dashboard.category_sales or [])]
+    )
 
 
 @router.post("/trend/script", response_model=TrendScriptResponse)

@@ -2,7 +2,7 @@ from typing import Optional, List, Dict, Any
 from sqlalchemy.orm import Session
 from sqlalchemy import and_, or_, func
 from datetime import datetime
-from app.db.models import User, Enterprise, AuditLog, SystemConfig, ZhipuApiLog
+from app.db.models import User, Enterprise, AuditLog, SystemConfig, ZhipuApiLog, EnterpriseDashboard
 from app.schemas.enterprise import EnterpriseCreate, EnterpriseUpdate
 from app.schemas.user import UserCreate, UserUpdate
 import json
@@ -375,3 +375,105 @@ class CRUDZhipuApiLog:
 
 
 crud_zhipu_api_log = CRUDZhipuApiLog()
+
+
+class CRUDEnterpriseDashboard:
+    def get(self, db: Session, enterprise_id: int) -> Optional[EnterpriseDashboard]:
+        return db.query(EnterpriseDashboard).filter(
+            EnterpriseDashboard.enterprise_id == enterprise_id
+        ).first()
+    
+    def get_or_create(self, db: Session, enterprise_id: int) -> EnterpriseDashboard:
+        dashboard = self.get(db, enterprise_id)
+        if dashboard:
+            return dashboard
+        
+        default_traffic_trend = [
+            {"day": "Mon", "value": 1200000},
+            {"day": "Tue", "value": 1320000},
+            {"day": "Wed", "value": 1010000},
+            {"day": "Thu", "value": 1340000},
+            {"day": "Fri", "value": 900000},
+            {"day": "Sat", "value": 2300000},
+            {"day": "Sun", "value": 2100000}
+        ]
+        
+        default_category_sales = [
+            {"name": "Skincare", "value": 1048},
+            {"name": "Makeup", "value": 735},
+            {"name": "Body", "value": 580},
+            {"name": "Hair", "value": 484},
+            {"name": "Fragrance", "value": 300}
+        ]
+        
+        dashboard = EnterpriseDashboard(
+            enterprise_id=enterprise_id,
+            total_impressions=24500000.0,
+            impressions_change=12.5,
+            avg_ctr=3.2,
+            ctr_change=-0.4,
+            est_gmv=842000.0,
+            gmv_change=8.2,
+            risk_intercepted=15,
+            traffic_trend=default_traffic_trend,
+            category_sales=default_category_sales
+        )
+        db.add(dashboard)
+        db.commit()
+        db.refresh(dashboard)
+        return dashboard
+    
+    def update(self, db: Session, enterprise_id: int, data: Dict[str, Any]) -> Optional[EnterpriseDashboard]:
+        dashboard = self.get(db, enterprise_id)
+        if not dashboard:
+            return None
+        
+        for field, value in data.items():
+            if hasattr(dashboard, field):
+                setattr(dashboard, field, value)
+        
+        db.commit()
+        db.refresh(dashboard)
+        return dashboard
+    
+    def update_metrics(
+        self, 
+        db: Session, 
+        enterprise_id: int,
+        total_impressions: Optional[float] = None,
+        impressions_change: Optional[float] = None,
+        avg_ctr: Optional[float] = None,
+        ctr_change: Optional[float] = None,
+        est_gmv: Optional[float] = None,
+        gmv_change: Optional[float] = None,
+        risk_intercepted: Optional[int] = None,
+        traffic_trend: Optional[List] = None,
+        category_sales: Optional[List] = None
+    ) -> Optional[EnterpriseDashboard]:
+        dashboard = self.get_or_create(db, enterprise_id)
+        
+        if total_impressions is not None:
+            dashboard.total_impressions = total_impressions
+        if impressions_change is not None:
+            dashboard.impressions_change = impressions_change
+        if avg_ctr is not None:
+            dashboard.avg_ctr = avg_ctr
+        if ctr_change is not None:
+            dashboard.ctr_change = ctr_change
+        if est_gmv is not None:
+            dashboard.est_gmv = est_gmv
+        if gmv_change is not None:
+            dashboard.gmv_change = gmv_change
+        if risk_intercepted is not None:
+            dashboard.risk_intercepted = risk_intercepted
+        if traffic_trend is not None:
+            dashboard.traffic_trend = traffic_trend
+        if category_sales is not None:
+            dashboard.category_sales = category_sales
+        
+        db.commit()
+        db.refresh(dashboard)
+        return dashboard
+
+
+crud_enterprise_dashboard = CRUDEnterpriseDashboard()
