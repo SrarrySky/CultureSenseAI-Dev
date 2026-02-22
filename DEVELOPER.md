@@ -29,6 +29,7 @@ CultureSenseAI-Dev/
 │   │   │   │   ├── experts.py     # 专家管理接口
 │   │   │   │   ├── health.py      # 健康检查接口
 │   │   │   │   ├── live-support.py # 实时支持接口
+│   │   │   │   ├── media.py       # 媒体文件接口 (视频上传/分析)
 │   │   │   │   ├── tickets.py     # 工单管理接口
 │   │   │   │   └── users.py       # 用户认证接口
 │   │   │   └── api.py       # 路由注册
@@ -65,6 +66,8 @@ CultureSenseAI-Dev/
 │   ├── login.html           # 登录页面
 │   └── tickets.html         # 工单管理页面
 ├── static/                  # 静态资源
+├── uploads/                 # 上传文件存储
+│   └── videos/              # 视频文件存储
 ├── .github/workflows/       # GitHub Actions CI/CD
 ├── Dockerfile               # Docker 配置
 ├── docker-compose.yml       # Docker Compose 配置
@@ -148,6 +151,7 @@ docker-compose down
 | 工单 | `/api/v1/tickets` | 工单管理 |
 | 专家 | `/api/v1/experts` | 专家管理 |
 | 实时支持 | `/api/v1/live-support` | 在线客服 |
+| 媒体 | `/api/v1/media` | 视频上传与分析 |
 
 ## 认证机制
 
@@ -275,6 +279,75 @@ Expert (专家)
 - **解决时间**: 平均工单解决时间 (小时)
 - **满意度**: 平均评分、评价数量
 
+## 媒体服务系统
+
+### 功能概述
+
+媒体服务系统提供视频/图片文件的上传、存储、访问和分析功能，主要用于文化风险监测模块。
+
+### API 端点
+
+| 端点 | 方法 | 说明 |
+|------|------|------|
+| `/api/v1/media/upload` | POST | 上传视频/图片文件 |
+| `/api/v1/media/video/{file_id}` | GET | 通过唯一识别码访问文件 |
+| `/api/v1/media/analyze/{file_id}` | POST | 分析上传的视频内容 |
+| `/api/v1/media/video/{file_id}` | DELETE | 删除上传的文件 |
+
+### 支持的文件类型
+
+**视频格式**:
+- MP4 (video/mp4)
+- MOV (video/quicktime)
+- AVI (video/x-msvideo)
+- WebM (video/webm)
+
+**图片格式**:
+- JPEG (image/jpeg)
+- PNG (image/png)
+- WebP (image/webp)
+
+### 文件大小限制
+
+- 默认最大文件大小: 500MB
+- 可通过 `MAX_VIDEO_SIZE_MB` 环境变量配置
+
+### 视频分析流程
+
+1. 用户通过前端上传视频文件
+2. 后端保存文件并生成唯一 `file_id`
+3. 返回可访问的 URL 给前端
+4. 前端调用分析 API，后端将视频 URL 发送给智谱AI
+5. 智谱AI 使用 `glm-4.1v-thinking` 模型分析视频内容
+6. 返回文化风险评估结果
+
+### 分析结果结构
+
+```json
+{
+  "riskLevel": "low|medium|high",
+  "riskType": "cultural_conflict|religious_sensitivity|...",
+  "description": "详细描述",
+  "severity": 0-100,
+  "suggestions": ["建议1", "建议2"],
+  "affectedRegions": ["Indonesia", "Malaysia"]
+}
+```
+
+### 错误处理
+
+如果智谱AI调用失败，系统会返回模拟数据以保证用户体验，前端会显示 "(MOCK)" 标识。
+
+### 配置项
+
+| 配置项 | 说明 | 默认值 |
+|--------|------|--------|
+| UPLOAD_DIR | 上传文件根目录 | ./uploads |
+| VIDEO_DIR | 视频文件目录 | ./uploads/videos |
+| MAX_VIDEO_SIZE_MB | 最大文件大小(MB) | 500 |
+| ALLOWED_VIDEO_TYPES | 允许的视频类型 | mp4, mov, avi, webm |
+| ALLOWED_IMAGE_TYPES | 允许的图片类型 | jpeg, png, webp |
+
 ## 数据库迁移
 
 ### 创建迁移
@@ -345,6 +418,7 @@ pytest app/tests/ -v --cov=app --cov-report=html
 | ENVIRONMENT | 运行环境 | development |
 | ACCESS_TOKEN_EXPIRE_MINUTES | Token有效期(分钟) | 30 |
 | LOGIN_RATE_LIMIT_PER_MINUTE | 登录限流次数 | 5 |
+| MAX_VIDEO_SIZE_MB | 视频文件最大大小(MB) | 500 |
 
 ## CI/CD
 
@@ -386,6 +460,12 @@ pytest app/tests/ -v --cov=app --cov-report=html
 
 ### 5. 数据库迁移失败
 确保数据库文件有写入权限，检查迁移脚本是否正确
+
+### 6. 视频上传失败
+检查文件大小是否超过限制 (默认500MB)，确认文件类型是否支持
+
+### 7. 视频分析返回模拟数据
+检查 ZHIPU_API_KEY 是否正确配置，智谱AI视频分析服务是否可用
 
 ## 开发规范
 

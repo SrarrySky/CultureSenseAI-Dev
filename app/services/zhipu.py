@@ -21,6 +21,7 @@ class ZhipuAIService:
     
     RISK_MODEL = "glm-4.6v-flash"
     TREND_MODEL = "glm-4.5"
+    VIDEO_MODEL = "glm-4.1v-thinking"
     
     RISK_PROMPT_TEMPLATE = """你是一位专业的跨文化营销顾问，专门负责检测营销素材中的文化风险。请对以下素材进行详细分析，重点关注东南亚市场（印尼、马来西亚、泰国、越南、菲律宾等）的文化禁忌和敏感性问题。
 
@@ -397,6 +398,118 @@ class ZhipuAIService:
             raise ValueError(f"API调用失败: {e.response.status_code}")
         except Exception as e:
             logger.error(f"智谱AI趋势搜索失败: {str(e)}")
+            raise
+
+    VIDEO_ANALYSIS_PROMPT = """你是一位专业的跨文化营销顾问，专门负责检测营销视频素材中的文化风险。请对视频内容进行详细分析，重点关注东南亚市场（印尼、马来西亚、泰国、越南、菲律宾等）的文化禁忌和敏感性问题。
+
+分析要求：
+1. 仔细观看视频内容，检测是否存在任何可能引起文化冲突或冒犯的内容
+2. 重点关注以下文化禁忌：
+   - 宗教敏感性（如伊斯兰教、佛教相关的禁忌）
+   - 手势和肢体语言（如左手使用、头部触碰、不雅手势等）
+   - 服饰和着装规范（如过于暴露、宗教服饰不当使用等）
+   - 食物和饮食习惯（如猪肉制品、饮酒场景等）
+   - 性别和社会地位相关的表现
+   - 政治和历史敏感性内容
+   - 颜色和符号的文化含义
+3. 对于检测到的风险，请提供：
+   - 风险等级（low/medium/high）
+   - 风险类型（cultural_conflict/religious_sensitivity/political_issue/gesture_issue等）
+   - 详细描述（包括视频中的具体时间点和内容）
+   - 严重程度评分（0-100）
+   - 受影响的地区
+   - 具体的修正建议
+
+请提供详细的分析结果，格式化为JSON对象，包含以下字段：
+{
+  "riskLevel": "",
+  "riskType": "",
+  "description": "",
+  "severity": 0,
+  "suggestions": [],
+  "affectedRegions": []
+}"""
+
+    @staticmethod
+    async def analyze_video_content(
+        video_url: str,
+        file_type: str,
+        file_size: float
+    ) -> ZhipuApiResponse:
+        if not settings.ZHIPU_API_KEY:
+            raise ValueError("智谱API Key未配置")
+
+        content = [
+            {
+                "type": "video_url",
+                "video_url": {
+                    "url": video_url
+                }
+            },
+            {
+                "type": "text",
+                "text": ZhipuAIService.VIDEO_ANALYSIS_PROMPT
+            }
+        ]
+
+        payload = {
+            "model": ZhipuAIService.VIDEO_MODEL,
+            "messages": [{"role": "user", "content": content}],
+            "stream": False,
+            "max_tokens": 4096,
+            "temperature": 0.6,
+        }
+
+        headers = {
+            "Content-Type": "application/json",
+            "Authorization": f"Bearer {settings.ZHIPU_API_KEY}",
+        }
+
+        try:
+            async with httpx.AsyncClient(timeout=120.0) as client:
+                response = await client.post(
+                    ZhipuAIService.ZHIPU_API_URL, json=payload, headers=headers
+                )
+                response.raise_for_status()
+                data = response.json()
+
+            text = ZhipuAIService._extract_assistant_text_from_response(data)
+            json_str = ZhipuAIService._extract_json_from_model_text(text)
+
+            usage = data.get("usage", {})
+            request_id = data.get("request_id") or data.get("id")
+
+            result_content = None
+            if json_str:
+                import json as json_lib
+                try:
+                    result_content = json_lib.loads(json_str)
+                except json_lib.JSONDecodeError:
+                    pass
+
+            if result_content is None:
+                result_content = {
+                    "riskLevel": "unknown",
+                    "riskType": "unknown",
+                    "description": text,
+                    "severity": 0,
+                    "suggestions": [],
+                    "affectedRegions": [],
+                }
+
+            return ZhipuApiResponse(
+                content=result_content,
+                request_id=request_id,
+                prompt_tokens=usage.get("prompt_tokens"),
+                completion_tokens=usage.get("completion_tokens"),
+                total_tokens=usage.get("total_tokens"),
+            )
+
+        except httpx.HTTPStatusError as e:
+            logger.error(f"智谱AI视频分析失败: HTTP {e.response.status_code} - {e.response.text}")
+            raise ValueError(f"API调用失败: {e.response.status_code}")
+        except Exception as e:
+            logger.error(f"智谱AI视频分析失败: {str(e)}")
             raise
 
     @staticmethod

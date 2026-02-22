@@ -35,6 +35,12 @@ class Settings(BaseSettings):
     STATIC_DIR: Path = BASE_DIR / "static"
     HTML_DIR: Path = BASE_DIR / "pages"
     LOG_DIR: Path = BASE_DIR / "logs"
+    UPLOAD_DIR: Path = BASE_DIR / "uploads"
+    VIDEO_DIR: Path = BASE_DIR / "uploads" / "videos"
+    
+    MAX_VIDEO_SIZE_MB: int = 500
+    ALLOWED_VIDEO_TYPES: List[str] = ["video/mp4", "video/quicktime", "video/x-msvideo", "video/webm"]
+    ALLOWED_IMAGE_TYPES: List[str] = ["image/jpeg", "image/png", "image/webp"]
     
     LOG_LEVEL: str = "INFO"
     LOG_FILE_MAX_BYTES: int = 10 * 1024 * 1024
