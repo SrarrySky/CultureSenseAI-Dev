@@ -30,6 +30,8 @@ CultureSenseAI-Dev/
 │   │   │   │   ├── health.py      # 健康检查接口
 │   │   │   │   ├── live-support.py # 实时支持接口
 │   │   │   │   ├── media.py       # 媒体文件接口 (视频上传/分析)
+│   │   │   │   ├── pairings.py    # 专家-企业配对接口
+│   │   │   │   ├── roi.py         # ROI模拟计算接口
 │   │   │   │   ├── tickets.py     # 工单管理接口
 │   │   │   │   └── users.py       # 用户认证接口
 │   │   │   └── api.py       # 路由注册
@@ -152,6 +154,8 @@ docker-compose down
 | 专家 | `/api/v1/experts` | 专家管理 |
 | 实时支持 | `/api/v1/live-support` | 在线客服 |
 | 媒体 | `/api/v1/media` | 视频上传与分析 |
+| 专家-企业配对 | `/api/v1/expert-enterprise-pairings` | 专家与企业配对管理 |
+| ROI模拟 | `/api/v1/roi` | ROI模拟计算 |
 
 ## 认证机制
 
@@ -197,6 +201,7 @@ docker-compose down
 | Expert | 专家信息 |
 | LiveSupportSession | 实时支持会话 |
 | LiveSupportMessage | 实时支持消息 |
+| ExpertEnterprisePairing | 专家-企业配对 |
 
 ### 软删除
 
@@ -435,10 +440,11 @@ pytest app/tests/ -v --cov=app --cov-report=html
 
 | 页面 | 文件 | 说明 |
 |------|------|------|
-| 主控制台 | CultureSenseAI.html | AI决策参谋、数据看板 |
+| 主控制台 | CultureSenseAI.html | AI决策参谋、数据看板、ROI模拟 |
 | 登录 | login.html | 用户登录 |
+| 专家登录 | expert-login.html | 专家专用登录入口 |
 | 管理员 | admin.html | 管理员入口 |
-| 管理仪表盘 | admin_dashboard.html | 管理员仪表盘 |
+| 管理仪表盘 | admin_dashboard.html | 管理员仪表盘、专家-企业配对管理 |
 | 工单管理 | tickets.html | 工单提交和管理 |
 | 专家服务 | expert-service.html | 专家工作台 |
 | 实时支持 | live-support.html | 在线客服聊天 |
@@ -489,3 +495,154 @@ pytest app/tests/ -v --cov=app --cov-report=html
 - `develop`: 开发分支
 - `feature/*`: 功能分支
 - `hotfix/*`: 热修复分支
+
+## 专家-企业配对系统
+
+### 功能概述
+
+专家-企业配对系统允许平台管理员为企业和专家建立服务关系，实现工单的精准分配。
+
+### 数据模型
+
+```python
+class ExpertEnterprisePairing(Base):
+    id: int                    # 配对ID
+    expert_id: int             # 专家ID
+    enterprise_id: int         # 企业ID
+    status: str                # 配对状态 (active/inactive)
+    notes: str                 # 备注信息
+    created_at: datetime       # 创建时间
+    updated_at: datetime       # 更新时间
+```
+
+### API 端点
+
+| 端点 | 方法 | 说明 |
+|------|------|------|
+| `/api/v1/expert-enterprise-pairings` | GET | 获取配对列表 |
+| `/api/v1/expert-enterprise-pairings` | POST | 创建新配对 |
+| `/api/v1/expert-enterprise-pairings/{id}` | GET | 获取配对详情 |
+| `/api/v1/expert-enterprise-pairings/{id}` | PUT | 更新配对信息 |
+| `/api/v1/expert-enterprise-pairings/{id}` | DELETE | 删除配对 |
+
+### 使用场景
+
+1. **工单分配优化**: 企业的工单优先分配给配对的专家
+2. **服务关系管理**: 管理专家与企业的长期服务关系
+3. **专业领域匹配**: 根据专家专长和企业需求进行配对
+
+### 前端管理
+
+管理员可通过 `admin_dashboard.html` 页面的"专家-企业配对"模块进行可视化管理：
+- 查看所有配对关系
+- 创建新的配对
+- 编辑配对状态和备注
+- 删除配对关系
+
+## ROI模拟计算系统
+
+### 功能概述
+
+ROI模拟计算系统提供多平台广告投放的ROI预测和优化建议，支持TikTok、Shopee、Lazada、Instagram等平台。
+
+### API 端点
+
+| 端点 | 方法 | 说明 |
+|------|------|------|
+| `/api/v1/roi/simulate` | POST | 执行ROI模拟计算 |
+
+### 请求参数
+
+```json
+{
+  "budget": 50000,        // 总预算 (1000-1000000)
+  "tiktok": 60,           // TikTok占比百分比
+  "shopee": 20,           // Shopee占比百分比
+  "lazada": 10,           // Lazada占比百分比
+  "instagram": 10         // Instagram占比百分比
+}
+```
+
+### 响应结构
+
+```json
+{
+  "total_budget": 50000,
+  "roas": 3.85,
+  "estimated_revenue": 192500,
+  "platforms": [
+    {
+      "platform": "TikTok",
+      "percentage": 60,
+      "budget_allocation": 30000,
+      "estimated_revenue": 120000,
+      "roas": 4.0,
+      "conversion_rate": 3.5,
+      "ctr": 2.5
+    }
+  ],
+  "attribution_breakdown": {
+    "first_touch": {"tiktok": 0.24, "shopee": 0.08},
+    "last_touch": {"tiktok": 0.21, "shopee": 0.07},
+    "multi_touch": {"tiktok": 0.15, "shopee": 0.05}
+  },
+  "recommendations": [
+    "当前ROAS(3.85)表现优秀，建议保持当前投放策略"
+  ],
+  "confidence_score": 0.88
+}
+```
+
+### 计算逻辑
+
+1. **基础ROAS**: 根据各平台历史数据设定基础ROAS值
+   - TikTok: 3.5
+   - Shopee: 2.8
+   - Lazada: 2.5
+   - Instagram: 3.2
+
+2. **优化因子**: 根据平台占比调整ROAS
+   - TikTok最佳占比: 50-70%
+   - Shopee最佳占比: 20-35%
+   - Lazada最佳占比: 10-25%
+   - Instagram最佳占比: 10-20%
+
+3. **预算因子**: 预算越高，规模效应越明显
+
+4. **归因分析**: 提供首次触点、最后触点、多触点归因
+
+### 前端集成
+
+在 `CultureSenseAI.html` 的"因果归因 ROI"模块中：
+- 多平台占比滑块控制
+- 实时ROAS计算
+- 平台占比总和验证 (必须为100%)
+- 后端API调用获取精确计算结果
+
+## 专家登录入口
+
+### 功能概述
+
+为专家客服提供独立的登录入口，与普通用户登录分离。
+
+### 访问路径
+
+- 专家登录页面: `/expert/login`
+- 专家服务页面: `/expert/service`
+
+### 认证流程
+
+1. 专家访问 `/expert/login` 页面
+2. 输入用户名和密码
+3. 后端验证用户是否为专家
+4. 验证通过后重定向到专家服务页面
+5. 设置专家身份标识的JWT Token
+
+### 权限验证
+
+```python
+# 验证用户是否为专家
+expert_profile = crud_expert.get_by_user_id(db, user.id)
+if not expert_profile:
+    return HTMLResponse(content="该用户不是专家，请使用普通用户登录入口")
+```

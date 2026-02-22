@@ -362,9 +362,41 @@
       </div>
       <div style="display: flex; gap: 15px; align-items: center;">
         <button class="btn" @click="simulateDoc"><i class="ri-book-open-line"></i> 文档中心</button>
-        <button class="btn btn-primary" @click="toggleChatWindow">
-          <i class="ri-customer-service-2-fill"></i> 工单服务 (Service)
-        </button>
+        <div style="position: relative;">
+          <button class="btn btn-primary" @click="toggleServiceMenu">
+            <i class="ri-customer-service-2-fill"></i> 工单服务 (Service)
+          </button>
+          <div 
+            v-if="showServiceMenu"
+            style="position: absolute; top: 100%; right: 0; margin-top: 8px; background: white; border-radius: 8px; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15); min-width: 200px; z-index: 1000; padding: 8px 0;"
+          >
+            <div 
+              style="padding: 12px 16px; cursor: pointer; font-size: 13px; transition: background-color 0.2s; display: flex; align-items: center; gap: 10px;"
+              @click="openLiveChat"
+              @mouseenter="$event.target.style.backgroundColor = '#f5f5f5'"
+              @mouseleave="$event.target.style.backgroundColor = 'transparent'"
+            >
+              <i class="ri-chat-3-line" style="color: var(--primary-blue);"></i> 
+              <div>
+                <div style="font-weight: 500;">实时聊天</div>
+                <div style="font-size: 11px; color: #999;">即时与专家在线沟通</div>
+              </div>
+            </div>
+            <div style="height: 1px; background: #eee; margin: 4px 0;"></div>
+            <div 
+              style="padding: 12px 16px; cursor: pointer; font-size: 13px; transition: background-color 0.2s; display: flex; align-items: center; gap: 10px;"
+              @click="goToTickets"
+              @mouseenter="$event.target.style.backgroundColor = '#f5f5f5'"
+              @mouseleave="$event.target.style.backgroundColor = 'transparent'"
+            >
+              <i class="ri-ticket-2-line" style="color: var(--primary-blue);"></i> 
+              <div>
+                <div style="font-weight: 500;">提交工单</div>
+                <div style="font-size: 11px; color: #999;">创建问题工单获取支持</div>
+              </div>
+            </div>
+          </div>
+        </div>
         <div style="position: relative;">
           <div 
             style="width: 32px; height: 32px; background: #E0EAFF; color: var(--primary-blue); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: bold; cursor: pointer; border: 2px solid transparent; transition: all 0.3s ease;"
@@ -572,9 +604,17 @@
                     如果您需要更深度的定制化落地执行方案，建议联系我们的区域专家。
                   </div>
 
-                  <button class="btn btn-primary" style="width: 100%; justify-content: center; height: 36px;" @click="toggleChatWindow">
-                    <i class="ri-customer-service-2-fill"></i> 联系专家 (Human)
-                  </button>
+                  <div style="position: relative;">
+                    <button class="btn btn-primary" style="width: 100%; justify-content: center; height: 36px;" @click="openLiveChat">
+                      <i class="ri-customer-service-2-fill"></i> 联系专家 (Human)
+                    </button>
+                    <div style="margin-top: 10px; text-align: center;">
+                      <span style="font-size: 12px; color: #999;">或</span>
+                    </div>
+                    <button class="btn" style="width: 100%; justify-content: center; height: 36px; margin-top: 10px;" @click="goToTickets">
+                      <i class="ri-ticket-2-line"></i> 提交工单
+                    </button>
+                  </div>
 
                   <div style="margin-top: 15px; border-top: 1px solid #eee; padding-top: 15px;">
                     <button class="btn" style="width: 100%; justify-content: center;" @click="aiReport.generated = false">
@@ -829,11 +869,37 @@
             </div>
             <div style="margin-bottom: 20px;">
               <label>TikTok 占比: {{ roi.tiktok }}%</label>
-              <input type="range" v-model.number="roi.tiktok" min="0" max="100" style="width: 100%; margin-top: 10px;">
+              <input type="range" v-model.number="roi.tiktok" min="0" max="100" style="width: 100%; margin-top: 10px;" @input="normalizePlatformPercentages('tiktok')">
+            </div>
+            <div style="margin-bottom: 20px;">
+              <label>Shopee 占比: {{ roi.shopee }}%</label>
+              <input type="range" v-model.number="roi.shopee" min="0" max="100" style="width: 100%; margin-top: 10px;" @input="normalizePlatformPercentages('shopee')">
+            </div>
+            <div style="margin-bottom: 20px;">
+              <label>Lazada 占比: {{ roi.lazada }}%</label>
+              <input type="range" v-model.number="roi.lazada" min="0" max="100" style="width: 100%; margin-top: 10px;" @input="normalizePlatformPercentages('lazada')">
+            </div>
+            <div style="margin-bottom: 20px;">
+              <label>Instagram 占比: {{ roi.instagram }}%</label>
+              <input type="range" v-model.number="roi.instagram" min="0" max="100" style="width: 100%; margin-top: 10px;" @input="normalizePlatformPercentages('instagram')">
+            </div>
+            <div style="background: #F7F8FA; padding: 15px; border-radius: 4px; margin-bottom: 15px;">
+              <div style="font-size: 12px; color: #666; margin-bottom: 8px;">平台占比总和: <strong :style="{color: totalPercentage === 100 ? '#00A854' : '#FF4D4F'}">{{ totalPercentage }}%</strong></div>
+              <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                <span style="font-size: 11px; padding: 2px 8px; background: #000; color: #fff; border-radius: 10px;">TikTok {{ roi.tiktok }}%</span>
+                <span style="font-size: 11px; padding: 2px 8px; background: #EE4D2D; color: #fff; border-radius: 10px;">Shopee {{ roi.shopee }}%</span>
+                <span style="font-size: 11px; padding: 2px 8px; background: #0F146D; color: #fff; border-radius: 10px;">Lazada {{ roi.lazada }}%</span>
+                <span style="font-size: 11px; padding: 2px 8px; background: linear-gradient(45deg, #f09433, #e6683c, #dc2743, #cc2366, #bc1888); color: #fff; border-radius: 10px;">Instagram {{ roi.instagram }}%</span>
+              </div>
             </div>
             <div style="background: #F7F8FA; padding: 15px; border-radius: 4px;">
               <div>预测 ROAS: <strong style="color: var(--primary-blue);">{{ computedROAS }}</strong></div>
               <div>预估营收: <strong>${{ computedRevenue }}</strong></div>
+              <div style="margin-top: 10px;">
+                <button class="btn btn-primary" @click="fetchROIData" :disabled="roiLoading">
+                  {{ roiLoading ? '计算中...' : '重新计算 ROI' }}
+                </button>
+              </div>
             </div>
           </div>
           <div class="card">
@@ -1091,6 +1157,7 @@
         const showChatWindow = ref(false);
         const showUserMenu = ref(false);
         const showUserProfile = ref(false);
+        const showServiceMenu = ref(false);
         const isAdmin = ref(false);
         const fileInput = ref(null);
         const hasRiskResult = ref(false);
@@ -1166,7 +1233,9 @@
           { name: "Clay Stick", country: "Indonesia", platform: "TikTok", vol: "3.5M", days: 4, score: 99, tags: "Pore" }
         ]);
 
-        const roi = reactive({ budget: 50000, tiktok: 60 });
+        const roi = reactive({ budget: 50000, tiktok: 60, shopee: 20, lazada: 10, instagram: 10 });
+        const roiLoading = ref(false);
+        const roiData = ref(null);
         const riskLogs = ref([{ time: 'System', msg: 'Risk Engine Ready. Waiting for input...' }]);
 
         const riskReport = reactive({
@@ -1222,12 +1291,65 @@
         const chatInput = ref("");
         const chatHistory = ref([]);
 
+        const totalPercentage = computed(() => {
+          return roi.tiktok + roi.shopee + roi.lazada + roi.instagram;
+        });
+
+        const normalizePlatformPercentages = (changedPlatform) => {
+          const platforms = ['tiktok', 'shopee', 'lazada', 'instagram'];
+          const total = totalPercentage.value;
+          
+          if (total > 100) {
+            const excess = total - 100;
+            const otherPlatforms = platforms.filter(p => p !== changedPlatform);
+            const otherTotal = otherPlatforms.reduce((sum, p) => sum + roi[p], 0);
+            
+            if (otherTotal > 0) {
+              otherPlatforms.forEach(p => {
+                roi[p] = Math.max(0, Math.round(roi[p] - (roi[p] / otherTotal) * excess));
+              });
+            }
+          }
+        };
+
         const computedROAS = computed(() => {
+          if (roiData.value && roiData.value.roas) {
+            return roiData.value.roas.toFixed(2);
+          }
           let base = 3.2;
           if (roi.tiktok > 50 && roi.tiktok < 80) base += 0.5;
+          if (roi.shopee > 20) base += 0.3;
+          if (roi.lazada > 15) base += 0.2;
           return base.toFixed(2);
         });
         const computedRevenue = computed(() => (roi.budget * parseFloat(computedROAS.value)).toLocaleString());
+
+        const fetchROIData = async () => {
+          roiLoading.value = true;
+          try {
+            const response = await fetch('/api/v1/roi/simulate', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json'
+              },
+              body: JSON.stringify({
+                budget: roi.budget,
+                tiktok: roi.tiktok,
+                shopee: roi.shopee,
+                lazada: roi.lazada,
+                instagram: roi.instagram
+              })
+            });
+            
+            if (response.ok) {
+              roiData.value = await response.json();
+            }
+          } catch (error) {
+            console.error('ROI计算失败:', error);
+          } finally {
+            roiLoading.value = false;
+          }
+        };
 
         const switchView = (v) => currentView.value = v;
 
@@ -1315,6 +1437,18 @@
         };
 
         const toggleChatWindow = () => showChatWindow.value = !showChatWindow.value;
+
+        const toggleServiceMenu = () => showServiceMenu.value = !showServiceMenu.value;
+
+        const openLiveChat = () => {
+          showServiceMenu.value = false;
+          showChatWindow.value = true;
+        };
+
+        const goToTickets = () => {
+          showServiceMenu.value = false;
+          window.location.href = '/tickets';
+        };
 
         const sendChatMessage = () => {
           if (!chatInput.value.trim()) return;
@@ -1563,7 +1697,7 @@
         return {
           currentView, pageTitles, switchView,
           trendData, trendDataLoading, dashboardData, formatNumber, formatCurrency, fetchDashboardData, refreshDashboard,
-          roi, riskLogs, computedROAS, computedRevenue,
+          roi, riskLogs, computedROAS, computedRevenue, totalPercentage, normalizePlatformPercentages, fetchROIData, roiLoading, roiData,
           aiReport, generateAIReport,
           triggerRealUpload, handleFileChange, fileInput,
           showChatWindow, toggleChatWindow,
@@ -1573,6 +1707,7 @@
 
           showUserMenu, toggleUserMenu, logout,
           showUserProfile, closeUserProfile, goToAdminPage, isAdmin,
+          showServiceMenu, toggleServiceMenu, openLiveChat, goToTickets,
 
           // Risk
           riskReport, riskBadgeClass, riskBadgeText,

@@ -299,6 +299,14 @@
                     <i class="ri-bar-chart-line"></i> 可视化统计
                 </div>
 
+                <div class="menu-category">服务管理</div>
+                <div class="menu-item" data-section="pairing">
+                    <i class="ri-links-line"></i> 专家-企业配对
+                </div>
+                <div class="menu-item" data-section="experts">
+                    <i class="ri-user-star-line"></i> 专家管理
+                </div>
+
                 <div class="menu-category">系统设置</div>
                 <div class="menu-item" onclick="window.location.href='/'">
                     <i class="ri-home-line"></i> 返回首页
@@ -462,6 +470,76 @@
                         <div id="chart-platform-metrics" class="chart-box"></div>
                     </div>
                 </div>
+
+                <!-- 专家-企业配对 -->
+                <div class="content-section" id="pairing">
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-title">专家-企业配对管理</div>
+                            <button class="btn btn-primary" onclick="openPairingModal()"><i class="ri-add-line"></i> 新建配对</button>
+                        </div>
+                        <div style="margin-bottom: 20px; padding: 16px; background: #F9FAFB; border-radius: 8px;">
+                            <div style="font-size: 13px; color: #666; margin-bottom: 12px;">
+                                <i class="ri-information-line"></i> 配对说明：为企业和专家建立服务关系后，该企业的工单将优先分配给配对的专家处理。
+                            </div>
+                        </div>
+                        <div class="table-container">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>配对ID</th>
+                                        <th>专家</th>
+                                        <th>专家专长</th>
+                                        <th>企业</th>
+                                        <th>企业行业</th>
+                                        <th>配对状态</th>
+                                        <th>创建时间</th>
+                                        <th>操作</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="pairingsTableBody">
+                                    <tr>
+                                        <td colspan="8" class="loading">加载中...</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 专家管理 -->
+                <div class="content-section" id="experts">
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-title">专家管理</div>
+                            <button class="btn btn-primary" onclick="openExpertModal()"><i class="ri-add-line"></i> 添加专家</button>
+                        </div>
+                        <div class="search-box">
+                            <input type="text" id="expertSearch" placeholder="搜索专家..." onkeyup="searchExperts()">
+                        </div>
+                        <div class="table-container">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>ID</th>
+                                        <th>用户名</th>
+                                        <th>专长领域</th>
+                                        <th>状态</th>
+                                        <th>评分</th>
+                                        <th>服务企业数</th>
+                                        <th>创建时间</th>
+                                        <th>操作</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="expertsTableBody">
+                                    <tr>
+                                        <td colspan="8" class="loading">加载中...</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
@@ -589,9 +667,91 @@
         </div>
     </div>
 
+    <!-- 专家-企业配对模态框 -->
+    <div class="modal" id="pairingModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="pairingModalTitle">新建配对</h3>
+                <button class="close-btn" onclick="closePairingModal()">&times;</button>
+            </div>
+            <form id="pairingForm">
+                <input type="hidden" id="pairingId">
+                <div class="form-group">
+                    <label>选择专家 *</label>
+                    <select id="pairingExpertId" required>
+                        <option value="">请选择专家...</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>选择企业 *</label>
+                    <select id="pairingEnterpriseId" required>
+                        <option value="">请选择企业...</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>配对状态</label>
+                    <select id="pairingStatus">
+                        <option value="active">活跃</option>
+                        <option value="inactive">非活跃</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>备注</label>
+                    <textarea id="pairingNotes" placeholder="可选：添加配对备注..."></textarea>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn" onclick="closePairingModal()">取消</button>
+                    <button type="submit" class="btn btn-primary">保存</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 专家模态框 -->
+    <div class="modal" id="expertModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="expertModalTitle">添加专家</h3>
+                <button class="close-btn" onclick="closeExpertModal()">&times;</button>
+            </div>
+            <form id="expertForm">
+                <input type="hidden" id="expertId">
+                <div class="form-group">
+                    <label>关联用户 *</label>
+                    <select id="expertUserId" required>
+                        <option value="">请选择用户...</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>专长领域 *</label>
+                    <input type="text" id="expertSpecialty" required placeholder="例如：东南亚市场、跨文化营销">
+                </div>
+                <div class="form-group">
+                    <label>简介</label>
+                    <textarea id="expertBio" placeholder="专家简介..."></textarea>
+                </div>
+                <div class="form-group">
+                    <label>状态</label>
+                    <select id="expertStatus">
+                        <option value="online">在线</option>
+                        <option value="busy">忙碌</option>
+                        <option value="away">离开</option>
+                        <option value="offline">离线</option>
+                    </select>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn" onclick="closeExpertModal()">取消</button>
+                    <button type="submit" class="btn btn-primary">保存</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <script>
         let allUsers = [];
         let allEnterprises = [];
+        let allExperts = [];
+        let allPairings = [];
 
         document.addEventListener('DOMContentLoaded', function() {
             // 隐藏加载遮罩
@@ -602,6 +762,8 @@
             loadStats();
             loadUsers();
             loadEnterprises();
+            loadExperts();
+            loadPairings();
             setupNavigation();
             setupForms();
             initCharts();
@@ -626,7 +788,9 @@
                         'dashboard': '数据统计',
                         'users': '用户管理',
                         'enterprises': '企业管理',
-                        'analytics': '可视化统计'
+                        'analytics': '可视化统计',
+                        'pairing': '专家-企业配对',
+                        'experts': '专家管理'
                     };
                     document.getElementById('currentSection').textContent = sectionNames[section] || section;
                 });
@@ -636,6 +800,8 @@
         function setupForms() {
             document.getElementById('userForm').addEventListener('submit', handleUserSubmit);
             document.getElementById('enterpriseForm').addEventListener('submit', handleEnterpriseSubmit);
+            document.getElementById('expertForm').addEventListener('submit', handleExpertSubmit);
+            document.getElementById('pairingForm').addEventListener('submit', handlePairingSubmit);
         }
 
         async function loadStats() {
@@ -1167,6 +1333,346 @@
                 scaleDistributionChart.resize();
                 platformMetricsChart.resize();
             });
+        }
+
+        // ========== 专家管理功能 ==========
+        
+        async function loadExperts() {
+            try {
+                const response = await fetch('/api/v1/experts');
+                if (response.ok) {
+                    allExperts = await response.json();
+                    renderExperts(allExperts);
+                }
+            } catch (error) {
+                console.error('加载专家列表失败:', error);
+                document.getElementById('expertsTableBody').innerHTML = '<tr><td colspan="8" class="error-message">加载失败</td></tr>';
+            }
+        }
+
+        function renderExperts(experts) {
+            const tbody = document.getElementById('expertsTableBody');
+            if (experts.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="8" style="text-align: center; padding: 40px;">暂无数据</td></tr>';
+                return;
+            }
+            
+            tbody.innerHTML = experts.map(expert => `
+                <tr>
+                    <td>${expert.id}</td>
+                    <td>${expert.user?.username || '-'}</td>
+                    <td>${expert.specialty || '-'}</td>
+                    <td>
+                        <span class="badge ${getExpertStatusBadgeClass(expert.status)}">
+                            ${getExpertStatusText(expert.status)}
+                        </span>
+                    </td>
+                    <td>${expert.rating ? expert.rating.toFixed(1) : '-'}</td>
+                    <td>${expert.assigned_enterprises_count || 0}</td>
+                    <td>${new Date(expert.created_at).toLocaleDateString('zh-CN')}</td>
+                    <td>
+                        <div class="action-buttons">
+                            <button class="btn btn-sm btn-primary" onclick="editExpert(${expert.id})"><i class="ri-edit-line"></i> 编辑</button>
+                            <button class="btn btn-sm btn-danger" onclick="deleteExpert(${expert.id})"><i class="ri-delete-line"></i> 删除</button>
+                        </div>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function getExpertStatusBadgeClass(status) {
+            switch(status) {
+                case 'online': return 'badge-green';
+                case 'busy': return 'badge-yellow';
+                case 'away': return 'badge-gray';
+                case 'offline': return 'badge-red';
+                default: return 'badge-gray';
+            }
+        }
+
+        function getExpertStatusText(status) {
+            switch(status) {
+                case 'online': return '在线';
+                case 'busy': return '忙碌';
+                case 'away': return '离开';
+                case 'offline': return '离线';
+                default: return status;
+            }
+        }
+
+        function searchExperts() {
+            const searchTerm = document.getElementById('expertSearch').value.toLowerCase();
+            const filtered = allExperts.filter(expert => 
+                (expert.user?.username || '').toLowerCase().includes(searchTerm) ||
+                (expert.specialty || '').toLowerCase().includes(searchTerm)
+            );
+            renderExperts(filtered);
+        }
+
+        function openExpertModal(expertId = null) {
+            const modal = document.getElementById('expertModal');
+            const form = document.getElementById('expertForm');
+            const title = document.getElementById('expertModalTitle');
+            
+            form.reset();
+            document.getElementById('expertId').value = '';
+            
+            populateUserSelect();
+            
+            if (expertId) {
+                const expert = allExperts.find(e => e.id === expertId);
+                if (expert) {
+                    title.textContent = '编辑专家';
+                    document.getElementById('expertId').value = expert.id;
+                    document.getElementById('expertUserId').value = expert.user_id;
+                    document.getElementById('expertSpecialty').value = expert.specialty || '';
+                    document.getElementById('expertBio').value = expert.bio || '';
+                    document.getElementById('expertStatus').value = expert.status || 'online';
+                }
+            } else {
+                title.textContent = '添加专家';
+            }
+            
+            modal.classList.add('active');
+        }
+
+        function closeExpertModal() {
+            document.getElementById('expertModal').classList.remove('active');
+        }
+
+        async function populateUserSelect() {
+            const select = document.getElementById('expertUserId');
+            select.innerHTML = '<option value="">请选择用户...</option>';
+            
+            allUsers.forEach(user => {
+                const option = document.createElement('option');
+                option.value = user.id;
+                option.textContent = `${user.username} (${user.email})`;
+                select.appendChild(option);
+            });
+        }
+
+        async function handleExpertSubmit(e) {
+            e.preventDefault();
+            const expertId = document.getElementById('expertId').value;
+            const expertData = {
+                user_id: parseInt(document.getElementById('expertUserId').value),
+                specialty: document.getElementById('expertSpecialty').value,
+                bio: document.getElementById('expertBio').value,
+                status: document.getElementById('expertStatus').value
+            };
+            
+            try {
+                const url = expertId ? `/api/v1/experts/${expertId}` : '/api/v1/experts';
+                const method = expertId ? 'PUT' : 'POST';
+                
+                const response = await fetch(url, {
+                    method: method,
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(expertData)
+                });
+                
+                if (response.ok) {
+                    showMessage('操作成功！', 'success');
+                    closeExpertModal();
+                    loadExperts();
+                } else {
+                    const error = await response.json();
+                    showMessage(error.detail || '操作失败', 'error');
+                }
+            } catch (error) {
+                console.error('操作失败:', error);
+                showMessage('操作失败', 'error');
+            }
+        }
+
+        function editExpert(expertId) {
+            openExpertModal(expertId);
+        }
+
+        async function deleteExpert(expertId) {
+            if (!confirm('确定要删除这个专家吗？')) return;
+            
+            try {
+                const response = await fetch(`/api/v1/experts/${expertId}`, {
+                    method: 'DELETE'
+                });
+                
+                if (response.ok) {
+                    showMessage('删除成功！', 'success');
+                    loadExperts();
+                } else {
+                    showMessage('删除失败', 'error');
+                }
+            } catch (error) {
+                console.error('删除失败:', error);
+                showMessage('删除失败', 'error');
+            }
+        }
+
+        // ========== 专家-企业配对功能 ==========
+        
+        async function loadPairings() {
+            try {
+                const response = await fetch('/api/v1/expert-enterprise-pairings');
+                if (response.ok) {
+                    allPairings = await response.json();
+                    renderPairings(allPairings);
+                }
+            } catch (error) {
+                console.error('加载配对列表失败:', error);
+                document.getElementById('pairingsTableBody').innerHTML = '<tr><td colspan="8" class="error-message">加载失败</td></tr>';
+            }
+        }
+
+        function renderPairings(pairings) {
+            const tbody = document.getElementById('pairingsTableBody');
+            if (pairings.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="8" style="text-align: center; padding: 40px;">暂无配对数据</td></tr>';
+                return;
+            }
+            
+            tbody.innerHTML = pairings.map(pairing => `
+                <tr>
+                    <td>${pairing.id}</td>
+                    <td>${pairing.expert?.user?.username || '-'}</td>
+                    <td>${pairing.expert?.specialty || '-'}</td>
+                    <td>${pairing.enterprise?.name || '-'}</td>
+                    <td>${pairing.enterprise?.industry || '-'}</td>
+                    <td>
+                        <span class="badge ${pairing.status === 'active' ? 'badge-green' : 'badge-gray'}">
+                            ${pairing.status === 'active' ? '活跃' : '非活跃'}
+                        </span>
+                    </td>
+                    <td>${new Date(pairing.created_at).toLocaleDateString('zh-CN')}</td>
+                    <td>
+                        <div class="action-buttons">
+                            <button class="btn btn-sm btn-primary" onclick="editPairing(${pairing.id})"><i class="ri-edit-line"></i> 编辑</button>
+                            <button class="btn btn-sm btn-danger" onclick="deletePairing(${pairing.id})"><i class="ri-delete-line"></i> 删除</button>
+                        </div>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function openPairingModal(pairingId = null) {
+            const modal = document.getElementById('pairingModal');
+            const form = document.getElementById('pairingForm');
+            const title = document.getElementById('pairingModalTitle');
+            
+            form.reset();
+            document.getElementById('pairingId').value = '';
+            
+            populateExpertSelect();
+            populateEnterpriseSelect();
+            
+            if (pairingId) {
+                const pairing = allPairings.find(p => p.id === pairingId);
+                if (pairing) {
+                    title.textContent = '编辑配对';
+                    document.getElementById('pairingId').value = pairing.id;
+                    document.getElementById('pairingExpertId').value = pairing.expert_id;
+                    document.getElementById('pairingEnterpriseId').value = pairing.enterprise_id;
+                    document.getElementById('pairingStatus').value = pairing.status || 'active';
+                    document.getElementById('pairingNotes').value = pairing.notes || '';
+                }
+            } else {
+                title.textContent = '新建配对';
+            }
+            
+            modal.classList.add('active');
+        }
+
+        function closePairingModal() {
+            document.getElementById('pairingModal').classList.remove('active');
+        }
+
+        async function populateExpertSelect() {
+            const select = document.getElementById('pairingExpertId');
+            select.innerHTML = '<option value="">请选择专家...</option>';
+            
+            allExperts.forEach(expert => {
+                const option = document.createElement('option');
+                option.value = expert.id;
+                option.textContent = `${expert.user?.username || 'Unknown'} - ${expert.specialty || ''}`;
+                select.appendChild(option);
+            });
+        }
+
+        async function populateEnterpriseSelect() {
+            const select = document.getElementById('pairingEnterpriseId');
+            select.innerHTML = '<option value="">请选择企业...</option>';
+            
+            allEnterprises.forEach(enterprise => {
+                const option = document.createElement('option');
+                option.value = enterprise.id;
+                option.textContent = `${enterprise.name} (${enterprise.industry || ''})`;
+                select.appendChild(option);
+            });
+        }
+
+        async function handlePairingSubmit(e) {
+            e.preventDefault();
+            const pairingId = document.getElementById('pairingId').value;
+            const pairingData = {
+                expert_id: parseInt(document.getElementById('pairingExpertId').value),
+                enterprise_id: parseInt(document.getElementById('pairingEnterpriseId').value),
+                status: document.getElementById('pairingStatus').value,
+                notes: document.getElementById('pairingNotes').value
+            };
+            
+            try {
+                const url = pairingId ? `/api/v1/expert-enterprise-pairings/${pairingId}` : '/api/v1/expert-enterprise-pairings';
+                const method = pairingId ? 'PUT' : 'POST';
+                
+                const response = await fetch(url, {
+                    method: method,
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(pairingData)
+                });
+                
+                if (response.ok) {
+                    showMessage('配对成功！', 'success');
+                    closePairingModal();
+                    loadPairings();
+                    loadExperts();
+                } else {
+                    const error = await response.json();
+                    showMessage(error.detail || '操作失败', 'error');
+                }
+            } catch (error) {
+                console.error('操作失败:', error);
+                showMessage('操作失败', 'error');
+            }
+        }
+
+        function editPairing(pairingId) {
+            openPairingModal(pairingId);
+        }
+
+        async function deletePairing(pairingId) {
+            if (!confirm('确定要删除这个配对吗？')) return;
+            
+            try {
+                const response = await fetch(`/api/v1/expert-enterprise-pairings/${pairingId}`, {
+                    method: 'DELETE'
+                });
+                
+                if (response.ok) {
+                    showMessage('删除成功！', 'success');
+                    loadPairings();
+                    loadExperts();
+                } else {
+                    showMessage('删除失败', 'error');
+                }
+            } catch (error) {
+                console.error('删除失败:', error);
+                showMessage('删除失败', 'error');
+            }
         }
     </script>
 </body>

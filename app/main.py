@@ -284,6 +284,168 @@ def platform_logout():
     response.delete_cookie(key="username")
     return response
 
+@app.get("/tickets", response_class=HTMLResponse)
+def tickets_page(request: Request, db: Session = Depends(get_db)):
+    access_token = request.cookies.get("access_token")
+    if not access_token:
+        return RedirectResponse(url="/login", status_code=status.HTTP_302_FOUND)
+    
+    token_data = decode_token(access_token)
+    if not token_data:
+        response = RedirectResponse(url="/login", status_code=status.HTTP_302_FOUND)
+        response.delete_cookie(key="access_token")
+        response.delete_cookie(key="username")
+        return response
+    
+    try:
+        html_path = os.path.join(settings.HTML_DIR, "tickets.html")
+        with open(html_path, "r", encoding="utf-8") as f:
+            html_content = f.read()
+        return html_content
+    except FileNotFoundError:
+        logger.error("tickets.html file not found")
+        return """
+        <!DOCTYPE html>
+        <html lang="zh-CN">
+        <head>
+            <meta charset="UTF-8" />
+            <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+            <title>工单服务 | CultureSense AI</title>
+        </head>
+        <body>
+            <div style="text-align: center; padding: 100px;">
+                <h1>工单服务</h1>
+                <p>CultureSense AI 工单提交系统</p>
+                <p style="color: #999;">tickets.html file not found.</p>
+                <p><a href="/">返回首页</a></p>
+            </div>
+        </body>
+        </html>
+        """
+
+@app.get("/expert/login", response_class=HTMLResponse)
+def expert_login_page():
+    html_path = os.path.join(settings.HTML_DIR, "expert-login.html")
+    with open(html_path, "r", encoding="utf-8") as f:
+        html_content = f.read()
+    return html_content
+
+def get_expert_login_error_html(error_message: str):
+    html_path = os.path.join(settings.HTML_DIR, "expert-login.html")
+    with open(html_path, "r", encoding="utf-8") as f:
+        html_content = f.read()
+    html_content = html_content.replace(
+        '<div class="error-message" style="display: none;"></div>',
+        f'<div class="error-message">{error_message}</div>'
+    )
+    return html_content
+
+@app.post("/expert/login")
+async def expert_login(request: Request, db: Session = Depends(get_db)):
+    client_ip = request.client.host if request.client else "unknown"
+    
+    if login_rate_limiter.is_blocked(client_ip):
+        remaining = login_rate_limiter.get_remaining_block_time(client_ip)
+        return HTMLResponse(
+            content=get_expert_login_error_html(f"登录尝试次数过多，请 {remaining} 秒后再试"),
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS
+        )
+    
+    form_data = await request.form()
+    username = form_data.get("username")
+    password = form_data.get("password")
+    
+    user = crud_user.authenticate(db, username, password)
+    
+    if not user:
+        login_rate_limiter.record_attempt(
+            client_ip,
+            max_requests=settings.LOGIN_RATE_LIMIT_REQUESTS,
+            window_seconds=settings.LOGIN_RATE_LIMIT_WINDOW_SECONDS
+        )
+        return HTMLResponse(content=get_expert_login_error_html("用户名或密码错误"))
+    
+    if user.status != "active":
+        return HTMLResponse(content=get_expert_login_error_html("用户已被禁用"))
+    
+    from app.db.crud import crud_expert
+    expert_profile = crud_expert.get_by_user_id(db, user.id)
+    if not expert_profile:
+        return HTMLResponse(content=get_expert_login_error_html("该用户不是专家，请使用普通用户登录入口"))
+    
+    login_rate_limiter.clear_attempts(client_ip)
+    crud_user.update_last_login(db, user.id)
+    logger.info(f"Expert logged in: {username}")
+    
+    token_data = {
+        "sub": user.username,
+        "user_id": user.id,
+        "enterprise_id": user.enterprise_id,
+        "is_admin": user.is_admin,
+        "is_platform_admin": user.is_platform_admin,
+        "is_expert": True
+    }
+    access_token = create_access_token(token_data)
+    
+    response = RedirectResponse(url="/expert/service", status_code=status.HTTP_302_FOUND)
+    response.set_cookie(
+        key="access_token",
+        value=access_token,
+        httponly=True,
+        secure=not settings.DEBUG,
+        samesite="lax",
+        max_age=settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60
+    )
+    response.set_cookie(key="username", value=username, httponly=True, max_age=86400)
+    
+    return response
+
+@app.get("/expert/service", response_class=HTMLResponse)
+def expert_service_page(request: Request, db: Session = Depends(get_db)):
+    access_token = request.cookies.get("access_token")
+    if not access_token:
+        return RedirectResponse(url="/expert/login", status_code=status.HTTP_302_FOUND)
+    
+    token_data = decode_token(access_token)
+    if not token_data:
+        response = RedirectResponse(url="/expert/login", status_code=status.HTTP_302_FOUND)
+        response.delete_cookie(key="access_token")
+        response.delete_cookie(key="username")
+        return response
+    
+    try:
+        html_path = os.path.join(settings.HTML_DIR, "expert-service.html")
+        with open(html_path, "r", encoding="utf-8") as f:
+            html_content = f.read()
+        return html_content
+    except FileNotFoundError:
+        logger.error("expert-service.html file not found")
+        return """
+        <!DOCTYPE html>
+        <html lang="zh-CN">
+        <head>
+            <meta charset="UTF-8" />
+            <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+            <title>专家服务中心 | CultureSense AI</title>
+        </head>
+        <body>
+            <div style="text-align: center; padding: 100px;">
+                <h1>专家服务中心</h1>
+                <p>CultureSense AI 专家服务平台</p>
+                <p style="color: #999;">expert-service.html file not found.</p>
+                <p><a href="/expert/login">返回登录</a></p>
+            </div>
+        </body>
+        </html>
+        """
+
+@app.get("/expert/logout")
+def expert_logout():
+    response = RedirectResponse(url="/expert/login", status_code=status.HTTP_302_FOUND)
+    response.delete_cookie(key="access_token")
+    response.delete_cookie(key="username")
+    return response
+
 @app.get("/admin", response_class=HTMLResponse)
 def admin_page(request: Request, db: Session = Depends(get_db)):
     access_token = request.cookies.get("access_token")

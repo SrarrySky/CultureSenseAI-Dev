@@ -370,3 +370,22 @@ class LiveSupportMessage(Base):
     __table_args__ = (
         Index('ix_live_messages_session_created', 'session_id', 'created_at'),
     )
+
+
+class ExpertEnterprisePairing(Base):
+    __tablename__ = "expert_enterprise_pairings"
+    
+    id = Column(Integer, primary_key=True, index=True)
+    expert_id = Column(Integer, ForeignKey("experts.id", ondelete="CASCADE"), index=True, nullable=False)
+    enterprise_id = Column(Integer, ForeignKey("enterprises.id", ondelete="CASCADE"), index=True, nullable=False)
+    status = Column(String(20), default="active", index=True, nullable=False)
+    notes = Column(Text, nullable=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+    
+    expert = relationship("Expert", backref="enterprise_pairings")
+    enterprise = relationship("Enterprise", backref="expert_pairings")
+    
+    __table_args__ = (
+        Index('ix_pairing_expert_enterprise', 'expert_id', 'enterprise_id', unique=True),
+    )

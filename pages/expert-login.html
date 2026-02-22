@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Expert Login | CultureSense AI</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow: hidden;
+        }
+        
+        .background-decor {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+        }
+        
+        .decor-circle {
+            position: absolute;
+            border-radius: 50%;
+            opacity: 0.15;
+            animation: float 6s ease-in-out infinite;
+        }
+        
+        .decor-circle:nth-child(1) {
+            width: 300px;
+            height: 300px;
+            background: #00A854;
+            top: -100px;
+            right: -100px;
+            animation-delay: 0s;
+        }
+        
+        .decor-circle:nth-child(2) {
+            width: 200px;
+            height: 200px;
+            background: #006EFF;
+            bottom: -50px;
+            left: -50px;
+            animation-delay: 2s;
+        }
+        
+        .decor-circle:nth-child(3) {
+            width: 150px;
+            height: 150px;
+            background: #F59E0B;
+            top: 50%;
+            left: -75px;
+            animation-delay: 4s;
+        }
+        
+        @keyframes float {
+            0% {
+                transform: translateY(0px) rotate(0deg);
+            }
+            50% {
+                transform: translateY(-20px) rotate(180deg);
+            }
+            100% {
+                transform: translateY(0px) rotate(360deg);
+            }
+        }
+        
+        .login-container {
+            background: rgba(255, 255, 255, 0.98);
+            border-radius: 16px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            padding: 48px;
+            width: 100%;
+            max-width: 450px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            animation: fadeIn 0.8s ease-out;
+        }
+        
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .login-header {
+            text-align: center;
+            margin-bottom: 36px;
+        }
+        
+        .logo {
+            width: 90px;
+            height: 90px;
+            margin: 0 auto 24px;
+            display: block;
+            border-radius: 50%;
+            box-shadow: 0 4px 12px rgba(0, 168, 84, 0.3);
+            transition: transform 0.3s ease;
+        }
+        
+        .logo:hover {
+            transform: scale(1.05);
+        }
+        
+        .expert-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: linear-gradient(135deg, #00A854 0%, #00875A 100%);
+            color: white;
+            padding: 6px 16px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            margin-bottom: 16px;
+        }
+        
+        .login-header h1 {
+            color: #1a1a2e;
+            font-size: 26px;
+            margin-bottom: 12px;
+            font-weight: 700;
+        }
+        
+        .login-header p {
+            color: #666;
+            font-size: 14px;
+            line-height: 1.5;
+            max-width: 320px;
+            margin: 0 auto;
+        }
+        
+        .form-group {
+            margin-bottom: 24px;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #34495e;
+            font-size: 14px;
+            font-weight: 600;
+        }
+        
+        .form-group input {
+            width: 100%;
+            padding: 14px 16px;
+            border: 2px solid #e1e8ed;
+            border-radius: 10px;
+            font-size: 15px;
+            transition: all 0.3s ease;
+            background: #f9f9f9;
+        }
+        
+        .form-group input:focus {
+            outline: none;
+            border-color: #00A854;
+            box-shadow: 0 0 0 3px rgba(0, 168, 84, 0.1);
+            background: white;
+        }
+        
+        .btn {
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(135deg, #00A854 0%, #00875A 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(0, 168, 84, 0.4);
+        }
+        
+        .btn:active {
+            transform: translateY(0);
+        }
+        
+        .btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+            transition: left 0.5s;
+        }
+        
+        .btn:hover::before {
+            left: 100%;
+        }
+        
+        .error-message {
+            background-color: #ffebee;
+            color: #c62828;
+            padding: 12px 16px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            font-size: 14px;
+            border-left: 4px solid #c62828;
+            animation: slideIn 0.3s ease;
+        }
+        
+        .success-message {
+            background-color: #e8f5e8;
+            color: #2e7d32;
+            padding: 12px 16px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            font-size: 14px;
+            border-left: 4px solid #2e7d32;
+            animation: slideIn 0.3s ease;
+        }
+        
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateX(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+        
+        .brand-tagline {
+            text-align: center;
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 1px solid #f0f0f0;
+        }
+        
+        .brand-tagline p {
+            color: #95a5a6;
+            font-size: 12px;
+            line-height: 1.4;
+        }
+        
+        .back-link {
+            text-align: center;
+            margin-top: 16px;
+        }
+        
+        .back-link a {
+            color: #006EFF;
+            text-decoration: none;
+            font-size: 13px;
+            transition: color 0.2s;
+        }
+        
+        .back-link a:hover {
+            color: #005BCB;
+            text-decoration: underline;
+        }
+        
+        .features {
+            display: flex;
+            justify-content: center;
+            gap: 24px;
+            margin-top: 20px;
+            padding-top: 16px;
+            border-top: 1px solid #f0f0f0;
+        }
+        
+        .feature-item {
+            text-align: center;
+        }
+        
+        .feature-item i {
+            font-size: 20px;
+            color: #00A854;
+            margin-bottom: 6px;
+        }
+        
+        .feature-item span {
+            display: block;
+            font-size: 11px;
+            color: #666;
+        }
+        
+        @media (max-width: 768px) {
+            .login-container {
+                padding: 32px;
+                margin: 0 20px;
+            }
+            
+            .login-header h1 {
+                font-size: 22px;
+            }
+            
+            .decor-circle {
+                transform: scale(0.7);
+            }
+        }
+        
+        @media (max-width: 480px) {
+            .login-container {
+                padding: 24px;
+            }
+            
+            .login-header h1 {
+                font-size: 20px;
+            }
+            
+            .form-group input {
+                padding: 12px 14px;
+            }
+            
+            .btn {
+                padding: 12px;
+            }
+        }
+    </style>
+    <link href="https://unpkg.com/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet">
+</head>
+<body>
+    <div class="background-decor">
+        <div class="decor-circle"></div>
+        <div class="decor-circle"></div>
+        <div class="decor-circle"></div>
+    </div>
+    
+    <div class="login-container">
+        <div class="login-header">
+            <img src="/static/images/CultureSenseAI.jpg" alt="CultureSense AI Logo" class="logo">
+            <div class="expert-badge">
+                <i class="ri-shield-user-fill"></i> Expert Portal
+            </div>
+            <h1>专家服务中心</h1>
+            <p>专家登录入口，提供专业咨询与实时支持服务</p>
+        </div>
+        
+        <div class="error-message" style="display: none;"></div>
+        
+        <div class="success-message" style="display: none;"></div>
+        
+        <form method="post" action="/expert/login">
+            <div class="form-group">
+                <label for="username">Expert Username</label>
+                <input type="text" id="username" name="username" required placeholder="请输入专家账号">
+            </div>
+            
+            <div class="form-group">
+                <label for="password">Password</label>
+                <input type="password" id="password" name="password" required placeholder="请输入密码">
+            </div>
+            
+            <button type="submit" class="btn">
+                <i class="ri-login-circle-line" style="margin-right: 8px;"></i>
+                专家登录
+            </button>
+        </form>
+        
+        <div class="features">
+            <div class="feature-item">
+                <i class="ri-headphone-line"></i>
+                <span>实时支持</span>
+            </div>
+            <div class="feature-item">
+                <i class="ri-ticket-2-line"></i>
+                <span>工单处理</span>
+            </div>
+            <div class="feature-item">
+                <i class="ri-bar-chart-line"></i>
+                <span>数据看板</span>
+            </div>
+        </div>
+        
+        <div class="brand-tagline">
+            <p>CultureSense AI - 专业跨文化营销支持平台</p>
+        </div>
+        
+        <div class="back-link">
+            <a href="/login"><i class="ri-arrow-left-line"></i> 返回用户登录</a>
+        </div>
+    </div>
+</body>
+</html>

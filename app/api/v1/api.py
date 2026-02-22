@@ -1,5 +1,5 @@
 from fastapi import APIRouter
-from app.api.v1.endpoints import health, users, enterprises, admin, ai, tickets, experts, live_support, media
+from app.api.v1.endpoints import health, users, enterprises, admin, ai, tickets, experts, live_support, media, pairings, roi
 
 api_router = APIRouter()
 
@@ -12,3 +12,5 @@ api_router.include_router(tickets.router, prefix="/tickets", tags=["tickets"])
 api_router.include_router(experts.router, prefix="/experts", tags=["experts"])
 api_router.include_router(live_support.router, prefix="/live-support", tags=["live-support"])
 api_router.include_router(media.router, prefix="/media", tags=["media"])
+api_router.include_router(pairings.router, prefix="/expert-enterprise-pairings", tags=["expert-enterprise-pairings"])
+api_router.include_router(roi.router, prefix="/roi", tags=["roi"])
