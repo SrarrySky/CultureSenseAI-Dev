@@ -1,0 +1,32 @@
+软著1 - 企业智能控制台系统
+├── pages/CultureSenseAI.html (前端)
+├── app/api/v1/endpoints/ai.py (dashboard API)
+└── app/db/models.py (EnterpriseDashboard)
+
+软著2 - 内容风险智能分析系统
+├── app/api/v1/endpoints/ai.py (risk/trend API)
+├── app/services/zhipu.py (AI 服务)
+└── app/db/models.py (ZhipuApiLog)
+
+软著3 - 工单服务管理系统
+├── pages/tickets.html
+├── app/api/v1/endpoints/tickets.py
+├── app/schemas/ticket.py
+└── app/db/models.py (Ticket, TicketMessage)
+
+软著4 - 专家服务调度系统
+├── pages/expert-service.html, expert-login.html
+├── app/api/v1/endpoints/experts.py, pairings.py
+└── app/db/models.py (Expert, ExpertEnterprisePairing)
+
+软著5 - 实时在线客服系统
+├── pages/live-support.html
+├── app/api/v1/endpoints/live_support.py
+├── app/schemas/support.py
+└── app/db/models.py (LiveSupportSession, LiveSupportMessage)
+
+软著6 - 平台运营管理后台
+├── pages/admin.html, admin_dashboard.html, login.html
+├── app/api/v1/endpoints/admin.py, users.py, enterprises.py
+├── app/main.py (登录认证部分)
+└── app/db/models.py (User, Enterprise, AuditLog)

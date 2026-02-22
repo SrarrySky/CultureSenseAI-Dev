@@ -1,0 +1,994 @@
+================================================================================
+                    CultureSenseAI 工单服务管理系统
+                         源代码文档 V1.0
+================================================================================
+
+【软件名称】CultureSenseAI 工单服务管理系统
+【软件简称】工单服务系统
+【版本号】V1.0
+
+【功能说明】
+本系统是面向企业用户的服务请求管理平台，提供工单创建、分配、处理、跟踪和评价的
+全流程管理功能。系统支持多维度工单分类、优先级管理、专家指派和满意度评价等核心功能。
+
+================================================================================
+                              源代码清单
+================================================================================
+
+【文件1】pages/tickets.html - 工单服务前端页面
+--------------------------------------------------------------------------------
+
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>工单服务 | CultureSense AI</title>
+
+  <script src="https://unpkg.com/vue@3.3.4/dist/vue.global.prod.js"></script>
+  <link href="https://unpkg.com/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet">
+
+  <style>
+    :root {
+      --primary-blue: #006EFF;
+      --primary-hover: #005BCB;
+      --bg-body: #F2F3F5;
+      --text-main: #181818;
+      --text-sub: #5E6978;
+      --border-light: #E5E6EB;
+      --success: #00A854;
+      --warning: #B76E00;
+      --danger: #E02020;
+    }
+
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: var(--bg-body); color: var(--text-main);
+    }
+    * { box-sizing: border-box; }
+
+    #app { display: flex; width: 100%; height: 100%; }
+
+    .sidebar {
+      width: 240px; background: #1E222D; color: #fff;
+      display: flex; flex-direction: column; flex-shrink: 0;
+    }
+    .brand {
+      height: 56px; display: flex; align-items: center; padding: 0 20px;
+      font-weight: 600; font-size: 16px; background: rgba(0,0,0,0.2);
+    }
+    .menu { flex: 1; padding: 12px 0; overflow-y: auto; }
+    .menu-category {
+      padding: 16px 20px 8px; font-size: 12px; color: #8994A6;
+      font-weight: 600; text-transform: uppercase;
+    }
+    .menu-item {
+      padding: 10px 20px; cursor: pointer; display: flex; align-items: center; gap: 10px;
+      color: #C1C6C8; font-size: 13px; border-left: 3px solid transparent; transition: all 0.2s;
+    }
+    .menu-item:hover { background: rgba(255,255,255,0.08); color: #fff; }
+    .menu-item.active { background: var(--primary-blue); color: #fff; border-left-color: #fff; }
+
+    .main-wrapper { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+    .header {
+      height: 56px; background: #fff; border-bottom: 1px solid var(--border-light);
+      display: flex; align-items: center; justify-content: space-between; padding: 0 24px;
+    }
+    .content { flex: 1; overflow-y: auto; padding: 20px; }
+
+    .card {
+      background: #fff; border: 1px solid var(--border-light); border-radius: 2px;
+      padding: 20px; margin-bottom: 16px;
+    }
+    .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+    .card-title { font-weight: 600; font-size: 15px; color: #181818; }
+
+    .btn {
+      padding: 0 16px; height: 32px; border-radius: 2px; border: 1px solid #DCDCDC;
+      background: #fff; cursor: pointer; font-size: 12px; display: inline-flex; align-items: center; gap: 6px;
+      transition: all 0.2s; color: #333;
+    }
+    .btn-primary { background: var(--primary-blue); color: white; border: none; }
+
+    .data-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    .data-table th { text-align: left; padding: 12px 16px; background: #F7F8FA; color: #5E6978; font-weight: 600; }
+    .data-table td { padding: 12px 16px; border-bottom: 1px solid var(--border-light); }
+
+    .badge { padding: 2px 8px; border-radius: 2px; font-size: 11px; font-weight: 600; }
+    .badge-open { background: #FFECEC; color: #E02020; }
+    .badge-in_progress { background: #E0EAFF; color: #006EFF; }
+    .badge-resolved { background: #E8FFEA; color: #00A854; }
+    .badge-closed { background: #F2F3F5; color: #5E6978; }
+
+    .priority-high { color: var(--danger); font-weight: 600; }
+    .priority-medium { color: var(--warning); }
+    .priority-low { color: var(--text-sub); }
+
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+    .stat-card { text-align: center; padding: 20px; }
+    .stat-value { font-size: 28px; font-weight: 700; color: var(--primary-blue); }
+    .stat-label { font-size: 12px; color: #666; margin-top: 4px; }
+
+    .form-group { margin-bottom: 16px; }
+    .form-label { display: block; font-size: 13px; color: #333; margin-bottom: 6px; font-weight: 500; }
+    .form-input {
+      width: 100%; height: 36px; padding: 0 12px; border: 1px solid var(--border-light);
+      border-radius: 2px; font-size: 13px;
+    }
+    .form-textarea { height: 100px; padding: 12px; resize: vertical; }
+
+    .modal {
+      position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center;
+      z-index: 1000;
+    }
+    .modal-content {
+      background: #fff; border-radius: 8px; padding: 24px; width: 600px; max-height: 80vh;
+      overflow-y: auto;
+    }
+    .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+    .modal-title { font-size: 18px; font-weight: 600; }
+    .close-btn { background: none; border: none; font-size: 20px; cursor: pointer; color: #999; }
+  </style>
+</head>
+<body>
+
+<div id="app">
+  <div class="sidebar">
+    <div class="brand">
+      <img src="/static/images/CultureSenseAI.jpg" style="width: 24px; height: 24px; margin-right: 10px; border-radius: 50%;">
+      CultureSense
+    </div>
+    <div class="menu">
+      <div class="menu-category">工单服务</div>
+      <div class="menu-item" :class="{active: currentView === 'list'}" @click="currentView = 'list'">
+        <i class="ri-ticket-line"></i> 我的工单
+      </div>
+      <div class="menu-item" :class="{active: currentView === 'create'}" @click="currentView = 'create'">
+        <i class="ri-add-circle-line"></i> 提交工单
+      </div>
+      <div class="menu-item" :class="{active: currentView === 'stats'}" @click="currentView = 'stats'">
+        <i class="ri-bar-chart-line"></i> 统计分析
+      </div>
+    </div>
+  </div>
+
+  <div class="main-wrapper">
+    <div class="header">
+      <div style="font-size: 14px; color: #666;">
+        <span style="color: #999;">工单服务 /</span> {{ viewTitles[currentView] }}
+      </div>
+    </div>
+
+    <div class="content">
+      <!-- 工单列表 -->
+      <div v-show="currentView === 'list'">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">我的工单</div>
+            <button class="btn btn-primary" @click="currentView = 'create'">
+              <i class="ri-add-line"></i> 新建工单
+            </button>
+          </div>
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>工单编号</th>
+                <th>标题</th>
+                <th>类别</th>
+                <th>优先级</th>
+                <th>状态</th>
+                <th>创建时间</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="ticket in tickets" :key="ticket.id">
+                <td>{{ ticket.ticket_no }}</td>
+                <td>{{ ticket.title }}</td>
+                <td>{{ categoryLabels[ticket.category] }}</td>
+                <td :class="'priority-' + ticket.priority">{{ priorityLabels[ticket.priority] }}</td>
+                <td><span class="badge" :class="'badge-' + ticket.status">{{ statusLabels[ticket.status] }}</span></td>
+                <td>{{ formatDate(ticket.created_at) }}</td>
+                <td>
+                  <button class="btn" @click="viewTicket(ticket)">查看</button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 创建工单 -->
+      <div v-show="currentView === 'create'">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">提交新工单</div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">工单标题</label>
+            <input type="text" class="form-input" v-model="newTicket.title" placeholder="请输入工单标题">
+          </div>
+          <div class="form-group">
+            <label class="form-label">问题类别</label>
+            <select class="form-input" v-model="newTicket.category">
+              <option value="technical">技术问题</option>
+              <option value="business">业务咨询</option>
+              <option value="feature">功能建议</option>
+              <option value="complaint">投诉建议</option>
+              <option value="other">其他</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">优先级</label>
+            <select class="form-input" v-model="newTicket.priority">
+              <option value="low">低</option>
+              <option value="medium">中</option>
+              <option value="high">高</option>
+              <option value="urgent">紧急</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">问题描述</label>
+            <textarea class="form-input form-textarea" v-model="newTicket.description" placeholder="请详细描述您的问题"></textarea>
+          </div>
+          <button class="btn btn-primary" @click="submitTicket" :disabled="submitting">
+            {{ submitting ? '提交中...' : '提交工单' }}
+          </button>
+        </div>
+      </div>
+
+      <!-- 统计分析 -->
+      <div v-show="currentView === 'stats'">
+        <div class="grid-4">
+          <div class="card stat-card">
+            <div class="stat-value">{{ stats.total }}</div>
+            <div class="stat-label">总工单数</div>
+          </div>
+          <div class="card stat-card">
+            <div class="stat-value" style="color: var(--danger);">{{ stats.open }}</div>
+            <div class="stat-label">待处理</div>
+          </div>
+          <div class="card stat-card">
+            <div class="stat-value" style="color: var(--primary-blue);">{{ stats.in_progress }}</div>
+            <div class="stat-label">处理中</div>
+          </div>
+          <div class="card stat-card">
+            <div class="stat-value" style="color: var(--success);">{{ stats.resolved }}</div>
+            <div class="stat-label">已解决</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 工单详情弹窗 -->
+  <div class="modal" v-if="showDetail" @click.self="showDetail = false">
+    <div class="modal-content">
+      <div class="modal-header">
+        <div class="modal-title">{{ selectedTicket?.ticket_no }} - {{ selectedTicket?.title }}</div>
+        <button class="close-btn" @click="showDetail = false">&times;</button>
+      </div>
+      <div v-if="selectedTicket">
+        <p><strong>状态：</strong><span class="badge" :class="'badge-' + selectedTicket.status">{{ statusLabels[selectedTicket.status] }}</span></p>
+        <p><strong>类别：</strong>{{ categoryLabels[selectedTicket.category] }}</p>
+        <p><strong>优先级：</strong>{{ priorityLabels[selectedTicket.priority] }}</p>
+        <p><strong>描述：</strong>{{ selectedTicket.description }}</p>
+        <p><strong>创建时间：</strong>{{ formatDate(selectedTicket.created_at) }}</p>
+        
+        <div style="margin-top: 20px; border-top: 1px solid #eee; padding-top: 20px;">
+          <h4>回复记录</h4>
+          <div v-for="msg in ticketMessages" :key="msg.id" style="padding: 10px 0; border-bottom: 1px solid #f0f0f0;">
+            <div style="font-size: 12px; color: #666;">{{ msg.sender_name }} - {{ formatDate(msg.created_at) }}</div>
+            <div style="margin-top: 4px;">{{ msg.content }}</div>
+          </div>
+        </div>
+
+        <div style="margin-top: 20px;">
+          <textarea class="form-input form-textarea" v-model="replyContent" placeholder="输入回复内容"></textarea>
+          <button class="btn btn-primary" style="margin-top: 10px;" @click="addReply">发送回复</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const { createApp, ref, reactive, onMounted } = Vue;
+
+createApp({
+  setup() {
+    const currentView = ref('list');
+    const viewTitles = {
+      list: '我的工单',
+      create: '提交工单',
+      stats: '统计分析'
+    };
+
+    const tickets = ref([]);
+    const stats = ref({ total: 0, open: 0, in_progress: 0, resolved: 0 });
+    const showDetail = ref(false);
+    const selectedTicket = ref(null);
+    const ticketMessages = ref([]);
+    const replyContent = ref('');
+    const submitting = ref(false);
+
+    const newTicket = reactive({
+      title: '',
+      category: 'technical',
+      priority: 'medium',
+      description: ''
+    });
+
+    const statusLabels = {
+      open: '待处理',
+      in_progress: '处理中',
+      waiting: '等待中',
+      resolved: '已解决',
+      closed: '已关闭'
+    };
+
+    const priorityLabels = {
+      low: '低',
+      medium: '中',
+      high: '高',
+      urgent: '紧急'
+    };
+
+    const categoryLabels = {
+      technical: '技术问题',
+      business: '业务咨询',
+      feature: '功能建议',
+      complaint: '投诉建议',
+      consultation: '咨询',
+      other: '其他'
+    };
+
+    const apiBase = '/api/v1/tickets';
+    const getAuthHeaders = () => {
+      const token = localStorage.getItem('token');
+      return {
+        'Content-Type': 'application/json',
+        'Authorization': token ? `Bearer ${token}` : ''
+      };
+    };
+
+    const loadTickets = async () => {
+      try {
+        const res = await fetch(`${apiBase}/`, { headers: getAuthHeaders() });
+        if (res.ok) {
+          const data = await res.json();
+          tickets.value = data.items || [];
+        }
+      } catch (e) {
+        console.error('加载工单失败:', e);
+      }
+    };
+
+    const loadStats = async () => {
+      try {
+        const res = await fetch(`${apiBase}/stats`, { headers: getAuthHeaders() });
+        if (res.ok) {
+          stats.value = await res.json();
+        }
+      } catch (e) {
+        console.error('加载统计失败:', e);
+      }
+    };
+
+    const submitTicket = async () => {
+      submitting.value = true;
+      try {
+        const res = await fetch(`${apiBase}/`, {
+          method: 'POST',
+          headers: getAuthHeaders(),
+          body: JSON.stringify(newTicket)
+        });
+        if (res.ok) {
+          currentView.value = 'list';
+          loadTickets();
+          Object.assign(newTicket, { title: '', category: 'technical', priority: 'medium', description: '' });
+        }
+      } catch (e) {
+        console.error('提交工单失败:', e);
+      } finally {
+        submitting.value = false;
+      }
+    };
+
+    const viewTicket = async (ticket) => {
+      selectedTicket.value = ticket;
+      showDetail.value = true;
+      try {
+        const res = await fetch(`${apiBase}/${ticket.id}`, { headers: getAuthHeaders() });
+        if (res.ok) {
+          const data = await res.json();
+          ticketMessages.value = data.messages || [];
+        }
+      } catch (e) {
+        console.error('加载工单详情失败:', e);
+      }
+    };
+
+    const addReply = async () => {
+      if (!replyContent.value.trim()) return;
+      try {
+        const res = await fetch(`${apiBase}/${selectedTicket.value.id}/messages`, {
+          method: 'POST',
+          headers: getAuthHeaders(),
+          body: JSON.stringify({ content: replyContent.value })
+        });
+        if (res.ok) {
+          const msg = await res.json();
+          ticketMessages.value.push(msg);
+          replyContent.value = '';
+        }
+      } catch (e) {
+        console.error('发送回复失败:', e);
+      }
+    };
+
+    const formatDate = (dateStr) => {
+      if (!dateStr) return '';
+      const d = new Date(dateStr);
+      return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+    };
+
+    onMounted(() => {
+      loadTickets();
+      loadStats();
+    });
+
+    return {
+      currentView, viewTitles, tickets, stats, showDetail, selectedTicket,
+      ticketMessages, replyContent, submitting, newTicket,
+      statusLabels, priorityLabels, categoryLabels,
+      loadTickets, loadStats, submitTicket, viewTicket, addReply, formatDate
+    };
+  }
+}).mount('#app');
+</script>
+</body>
+</html>
+
+--------------------------------------------------------------------------------
+
+【文件2】app/api/v1/endpoints/tickets.py - 工单 API 接口
+--------------------------------------------------------------------------------
+
+from fastapi import APIRouter, Depends, HTTPException, status, Query
+from sqlalchemy.orm import Session
+from typing import Optional
+from app.db.session import get_db
+from app.db.models import User
+from app.db.crud import (
+    crud_ticket, crud_ticket_message, crud_expert,
+    crud_live_support_session, crud_live_support_message
+)
+from app.api.deps import get_current_active_user
+from app.schemas.ticket import (
+    TicketCreate, TicketUpdate, TicketResponse, TicketDetailResponse,
+    TicketListResponse, TicketMessageCreate, TicketMessageResponse,
+    TicketStatsResponse, SatisfactionRating
+)
+from app.schemas.support import (
+    LiveSupportSessionCreate, LiveSupportSessionResponse,
+    LiveSupportSessionDetailResponse, LiveSupportSessionListResponse,
+    LiveSupportMessageCreate, LiveSupportMessageResponse,
+    WaitingQueueResponse
+)
+
+router = APIRouter()
+
+
+def build_ticket_response(ticket, db) -> TicketResponse:
+    user = db.query(User).filter(User.id == ticket.user_id).first()
+    expert_name = None
+    if ticket.assigned_expert_id:
+        expert = crud_expert.get(db, ticket.assigned_expert_id)
+        expert_name = expert.name if expert else None
+    
+    return TicketResponse(
+        id=ticket.id,
+        ticket_no=ticket.ticket_no,
+        title=ticket.title,
+        description=ticket.description,
+        category=ticket.category,
+        priority=ticket.priority,
+        status=ticket.status,
+        user_id=ticket.user_id,
+        user_name=user.username if user else "Unknown",
+        enterprise_id=ticket.enterprise_id,
+        enterprise_name=user.enterprise.name if user and user.enterprise else "Unknown",
+        assigned_expert_id=ticket.assigned_expert_id,
+        assigned_expert_name=expert_name,
+        attachments=ticket.attachments or [],
+        tags=ticket.tags or [],
+        first_response_at=ticket.first_response_at,
+        resolved_at=ticket.resolved_at,
+        closed_at=ticket.closed_at,
+        satisfaction_rating=ticket.satisfaction_rating,
+        satisfaction_comment=ticket.satisfaction_comment,
+        created_at=ticket.created_at,
+        updated_at=ticket.updated_at
+    )
+
+
+@router.post(
+    "/",
+    response_model=TicketResponse,
+    status_code=status.HTTP_201_CREATED,
+    summary="创建工单",
+    description="创建新的支持工单"
+)
+def create_ticket(
+    ticket: TicketCreate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_active_user)
+):
+    db_ticket = crud_ticket.create(
+        db, ticket=ticket, user_id=current_user.id, enterprise_id=current_user.enterprise_id
+    )
+    return build_ticket_response(db_ticket, db)
+
+
+@router.get(
+    "/",
+    response_model=TicketListResponse,
+    summary="获取工单列表",
+    description="获取当前用户的工单列表"
+)
+def get_tickets(
+    page: int = Query(1, ge=1),
+    page_size: int = Query(10, ge=1, le=100),
+    status: Optional[str] = None,
+    priority: Optional[str] = None,
+    category: Optional[str] = None,
+    search: Optional[str] = None,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_active_user)
+):
+    skip = (page - 1) * page_size
+    
+    if current_user.is_platform_admin:
+        enterprise_id = None
+    else:
+        enterprise_id = current_user.enterprise_id
+    
+    tickets = crud_ticket.get_multi(
+        db, skip=skip, limit=page_size,
+        enterprise_id=enterprise_id,
+        status=status, priority=priority, category=category, search=search
+    )
+    total = crud_ticket.get_count(
+        db, enterprise_id=enterprise_id,
+        status=status, priority=priority, category=category
+    )
+    
+    return TicketListResponse(
+        items=[build_ticket_response(t, db) for t in tickets],
+        total=total,
+        page=page,
+        page_size=page_size
+    )
+
+
+@router.get(
+    "/stats",
+    response_model=TicketStatsResponse,
+    summary="获取工单统计",
+    description="获取工单统计数据"
+)
+def get_ticket_stats(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_active_user)
+):
+    enterprise_id = None if current_user.is_platform_admin else current_user.enterprise_id
+    return crud_ticket.get_stats(db, enterprise_id=enterprise_id)
+
+
+@router.get(
+    "/{ticket_id}",
+    response_model=TicketDetailResponse,
+    summary="获取工单详情",
+    description="获取指定工单的详细信息"
+)
+def get_ticket(
+    ticket_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_active_user)
+):
+    ticket = crud_ticket.get(db, ticket_id)
+    if not ticket:
+        raise HTTPException(status_code=404, detail="工单不存在")
+    
+    if not current_user.is_platform_admin and ticket.enterprise_id != current_user.enterprise_id:
+        raise HTTPException(status_code=403, detail="无权限查看该工单")
+    
+    response = build_ticket_response(ticket, db)
+    
+    messages = crud_ticket_message.get_multi(db, ticket_id)
+    message_responses = []
+    for msg in messages:
+        sender = db.query(User).filter(User.id == msg.sender_id).first()
+        message_responses.append(TicketMessageResponse(
+            id=msg.id,
+            ticket_id=msg.ticket_id,
+            sender_id=msg.sender_id,
+            sender_type=msg.sender_type,
+            sender_name=sender.username if sender else "Unknown",
+            content=msg.content,
+            attachments=msg.attachments or [],
+            is_internal=msg.is_internal,
+            created_at=msg.created_at
+        ))
+    
+    return TicketDetailResponse(
+        **response.model_dump(),
+        messages=message_responses
+    )
+
+
+@router.put(
+    "/{ticket_id}",
+    response_model=TicketResponse,
+    summary="更新工单",
+    description="更新工单信息"
+)
+def update_ticket(
+    ticket_id: int,
+    ticket: TicketUpdate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_active_user)
+):
+    db_ticket = crud_ticket.get(db, ticket_id)
+    if not db_ticket:
+        raise HTTPException(status_code=404, detail="工单不存在")
+    
+    if not current_user.is_platform_admin and db_ticket.enterprise_id != current_user.enterprise_id:
+        raise HTTPException(status_code=403, detail="无权限修改该工单")
+    
+    updated = crud_ticket.update(db, ticket_id, ticket)
+    return build_ticket_response(updated, db)
+
+
+@router.post(
+    "/{ticket_id}/messages",
+    response_model=TicketMessageResponse,
+    summary="添加工单回复",
+    description="向工单添加回复消息"
+)
+def add_ticket_message(
+    ticket_id: int,
+    message: TicketMessageCreate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_active_user)
+):
+    ticket = crud_ticket.get(db, ticket_id)
+    if not ticket:
+        raise HTTPException(status_code=404, detail="工单不存在")
+    
+    if not current_user.is_platform_admin and ticket.enterprise_id != current_user.enterprise_id:
+        raise HTTPException(status_code=403, detail="无权限回复该工单")
+    
+    expert = crud_expert.get_by_user_id(db, current_user.id)
+    sender_type = "expert" if expert else "user"
+    
+    db_message = crud_ticket_message.create(
+        db, ticket_id=ticket_id, sender_id=current_user.id,
+        sender_type=sender_type, message=message
+    )
+    
+    return TicketMessageResponse(
+        id=db_message.id,
+        ticket_id=db_message.ticket_id,
+        sender_id=db_message.sender_id,
+        sender_type=db_message.sender_type,
+        sender_name=current_user.username,
+        content=db_message.content,
+        attachments=db_message.attachments or [],
+        is_internal=db_message.is_internal,
+        created_at=db_message.created_at
+    )
+
+
+@router.post(
+    "/{ticket_id}/assign/{expert_id}",
+    response_model=TicketResponse,
+    summary="指派专家",
+    description="将工单指派给专家处理"
+)
+def assign_expert(
+    ticket_id: int,
+    expert_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_active_user)
+):
+    if not current_user.is_platform_admin and not current_user.is_admin:
+        raise HTTPException(status_code=403, detail="无权限指派专家")
+    
+    ticket = crud_ticket.get(db, ticket_id)
+    if not ticket:
+        raise HTTPException(status_code=404, detail="工单不存在")
+    
+    expert = crud_expert.get(db, expert_id)
+    if not expert:
+        raise HTTPException(status_code=404, detail="专家不存在")
+    
+    updated = crud_ticket.assign_expert(db, ticket_id, expert_id)
+    return build_ticket_response(updated, db)
+
+
+@router.post(
+    "/{ticket_id}/status/{ticket_status}",
+    response_model=TicketResponse,
+    summary="更新工单状态",
+    description="更新工单的处理状态"
+)
+def update_ticket_status(
+    ticket_id: int,
+    ticket_status: str,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_active_user)
+):
+    valid_statuses = ["open", "in_progress", "waiting", "resolved", "closed"]
+    if ticket_status not in valid_statuses:
+        raise HTTPException(status_code=400, detail="无效的状态值")
+    
+    ticket = crud_ticket.get(db, ticket_id)
+    if not ticket:
+        raise HTTPException(status_code=404, detail="工单不存在")
+    
+    if not current_user.is_platform_admin and ticket.enterprise_id != current_user.enterprise_id:
+        raise HTTPException(status_code=403, detail="无权限修改该工单")
+    
+    updated = crud_ticket.update_status(db, ticket_id, ticket_status)
+    return build_ticket_response(updated, db)
+
+
+@router.post(
+    "/{ticket_id}/satisfaction",
+    response_model=TicketResponse,
+    summary="提交满意度评价",
+    description="对已解决的工单提交满意度评价"
+)
+def submit_satisfaction(
+    ticket_id: int,
+    rating: SatisfactionRating,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_active_user)
+):
+    ticket = crud_ticket.get(db, ticket_id)
+    if not ticket:
+        raise HTTPException(status_code=404, detail="工单不存在")
+    
+    if ticket.user_id != current_user.id:
+        raise HTTPException(status_code=403, detail="只有工单创建者可以提交评价")
+    
+    if ticket.status not in ["resolved", "closed"]:
+        raise HTTPException(status_code=400, detail="只有已解决的工单可以评价")
+    
+    updated = crud_ticket.add_satisfaction(db, ticket_id, rating.rating, rating.comment)
+    
+    if ticket.assigned_expert_id:
+        crud_expert.add_rating(db, ticket.assigned_expert_id, rating.rating)
+    
+    return build_ticket_response(updated, db)
+
+
+@router.delete(
+    "/{ticket_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="删除工单",
+    description="删除指定工单（软删除）"
+)
+def delete_ticket(
+    ticket_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_active_user)
+):
+    ticket = crud_ticket.get(db, ticket_id)
+    if not ticket:
+        raise HTTPException(status_code=404, detail="工单不存在")
+    
+    if not current_user.is_platform_admin and ticket.enterprise_id != current_user.enterprise_id:
+        raise HTTPException(status_code=403, detail="无权限删除该工单")
+    
+    crud_ticket.delete(db, ticket_id)
+    return None
+
+--------------------------------------------------------------------------------
+
+【文件3】app/schemas/ticket.py - 工单数据模型
+--------------------------------------------------------------------------------
+
+from pydantic import BaseModel, Field, field_validator
+from typing import Optional, List
+from datetime import datetime
+from enum import Enum
+
+
+class TicketStatus(str, Enum):
+    OPEN = "open"
+    IN_PROGRESS = "in_progress"
+    WAITING = "waiting"
+    RESOLVED = "resolved"
+    CLOSED = "closed"
+
+
+class TicketPriority(str, Enum):
+    LOW = "low"
+    MEDIUM = "medium"
+    HIGH = "high"
+    URGENT = "urgent"
+
+
+class TicketCategory(str, Enum):
+    TECHNICAL = "technical"
+    BUSINESS = "business"
+    FEATURE = "feature"
+    COMPLAINT = "complaint"
+    CONSULTATION = "consultation"
+    OTHER = "other"
+
+
+class TicketBase(BaseModel):
+    title: str = Field(..., min_length=5, max_length=200, description="工单标题")
+    description: str = Field(..., min_length=10, description="工单描述")
+    category: TicketCategory = Field(..., description="工单类别")
+    priority: TicketPriority = Field(default=TicketPriority.MEDIUM, description="优先级")
+    attachments: Optional[List[str]] = Field(default=[], description="附件列表")
+    tags: Optional[List[str]] = Field(default=[], description="标签")
+
+
+class TicketCreate(TicketBase):
+    pass
+
+
+class TicketUpdate(BaseModel):
+    title: Optional[str] = Field(None, min_length=5, max_length=200, description="工单标题")
+    description: Optional[str] = Field(None, min_length=10, description="工单描述")
+    category: Optional[TicketCategory] = Field(None, description="工单类别")
+    priority: Optional[TicketPriority] = Field(None, description="优先级")
+    status: Optional[TicketStatus] = Field(None, description="状态")
+    assigned_expert_id: Optional[int] = Field(None, description="指派专家ID")
+    tags: Optional[List[str]] = Field(None, description="标签")
+
+
+class TicketMessageBase(BaseModel):
+    content: str = Field(..., min_length=1, description="消息内容")
+    attachments: Optional[List[str]] = Field(default=[], description="附件列表")
+    is_internal: bool = Field(default=False, description="是否内部备注")
+
+
+class TicketMessageCreate(TicketMessageBase):
+    pass
+
+
+class TicketMessageResponse(TicketMessageBase):
+    id: int
+    ticket_id: int
+    sender_id: int
+    sender_type: str
+    sender_name: str
+    created_at: datetime
+
+    class Config:
+        from_attributes = True
+
+
+class TicketResponse(BaseModel):
+    id: int
+    ticket_no: str
+    title: str
+    description: str
+    category: str
+    priority: str
+    status: str
+    user_id: int
+    user_name: str
+    enterprise_id: int
+    enterprise_name: str
+    assigned_expert_id: Optional[int] = None
+    assigned_expert_name: Optional[str] = None
+    attachments: List[str]
+    tags: List[str]
+    first_response_at: Optional[datetime] = None
+    resolved_at: Optional[datetime] = None
+    closed_at: Optional[datetime] = None
+    satisfaction_rating: Optional[int] = None
+    satisfaction_comment: Optional[str] = None
+    created_at: datetime
+    updated_at: datetime
+
+    class Config:
+        from_attributes = True
+
+
+class TicketDetailResponse(TicketResponse):
+    messages: List[TicketMessageResponse] = []
+
+
+class TicketListResponse(BaseModel):
+    items: List[TicketResponse]
+    total: int
+    page: int
+    page_size: int
+
+
+class TicketStatsResponse(BaseModel):
+    total: int
+    open: int
+    in_progress: int
+    waiting: int
+    resolved: int
+    closed: int
+    by_priority: dict
+    by_category: dict
+    avg_response_time_hours: Optional[float] = None
+    avg_resolution_time_hours: Optional[float] = None
+
+
+class SatisfactionRating(BaseModel):
+    rating: int = Field(..., ge=1, le=5, description="满意度评分 1-5")
+    comment: Optional[str] = Field(None, max_length=500, description="评价内容")
+
+--------------------------------------------------------------------------------
+
+【文件4】app/db/models.py - Ticket 数据模型
+--------------------------------------------------------------------------------
+
+class Ticket(Base):
+    __tablename__ = "tickets"
+    
+    id = Column(Integer, primary_key=True, index=True)
+    ticket_no = Column(String(20), unique=True, index=True, nullable=False)
+    title = Column(String(200), nullable=False)
+    description = Column(Text, nullable=False)
+    category = Column(String(50), default="other", index=True)
+    priority = Column(String(20), default="medium", index=True)
+    status = Column(String(20), default="open", index=True)
+    
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    enterprise_id = Column(Integer, ForeignKey("enterprises.id", ondelete="CASCADE"), nullable=False, index=True)
+    assigned_expert_id = Column(Integer, ForeignKey("experts.id", ondelete="SET NULL"), nullable=True, index=True)
+    
+    attachments = Column(JSON, default=list)
+    tags = Column(JSON, default=list)
+    
+    first_response_at = Column(DateTime(timezone=True), nullable=True)
+    resolved_at = Column(DateTime(timezone=True), nullable=True)
+    closed_at = Column(DateTime(timezone=True), nullable=True)
+    
+    satisfaction_rating = Column(Integer, nullable=True)
+    satisfaction_comment = Column(Text, nullable=True)
+    
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+    is_deleted = Column(Boolean, default=False, index=True)
+    
+    user = relationship("User", back_populates="tickets")
+    enterprise = relationship("Enterprise", back_populates="tickets")
+    assigned_expert = relationship("Expert", back_populates="assigned_tickets")
+    messages = relationship("TicketMessage", back_populates="ticket", cascade="all, delete-orphan")
+
+
+class TicketMessage(Base):
+    __tablename__ = "ticket_messages"
+    
+    id = Column(Integer, primary_key=True, index=True)
+    ticket_id = Column(Integer, ForeignKey("tickets.id", ondelete="CASCADE"), nullable=False, index=True)
+    sender_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True)
+    sender_type = Column(String(20), default="user")
+    content = Column(Text, nullable=False)
+    attachments = Column(JSON, default=list)
+    is_internal = Column(Boolean, default=False)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    
+    ticket = relationship("Ticket", back_populates="messages")
+    sender = relationship("User", foreign_keys=[sender_id])
+
+================================================================================
+                              文档结束
+================================================================================

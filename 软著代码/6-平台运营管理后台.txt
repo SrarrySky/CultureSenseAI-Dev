@@ -1,0 +1,1109 @@
+================================================================================
+                    CultureSenseAI 平台运营管理后台
+                         源代码文档 V1.0
+================================================================================
+
+【软件名称】CultureSenseAI 平台运营管理后台
+【软件简称】运营管理后台
+【版本号】V1.0
+
+【功能说明】
+本系统是面向平台管理员的后台管理系统，提供用户管理、企业管理、专家管理、
+数据统计分析、专家-企业配对等核心功能。系统支持平台运营数据的可视化展示和
+多维度管理操作。
+
+================================================================================
+                              源代码清单
+================================================================================
+
+【文件1】pages/admin_dashboard.html - 管理后台页面
+--------------------------------------------------------------------------------
+
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>平台管理后台 | CultureSense AI</title>
+    <script src="https://unpkg.com/vue@3.3.4/dist/vue.global.prod.js"></script>
+    <script src="https://unpkg.com/echarts@5.4.3/dist/echarts.min.js"></script>
+    <link href="https://unpkg.com/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet">
+    <style>
+    :root {
+      --primary-blue: #006EFF;
+      --primary-hover: #005BCB;
+      --bg-body: #F2F3F5;
+      --bg-sidebar: #1E222D;
+      --text-main: #181818;
+      --text-sub: #5E6978;
+      --border-light: #E5E6EB;
+      --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.06);
+    }
+
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: var(--bg-body); color: var(--text-main);
+      overflow: hidden;
+    }
+    * { box-sizing: border-box; }
+
+    #loading-mask {
+      position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+      background: #fff; z-index: 9999; display: flex; justify-content: center; align-items: center;
+      flex-direction: column; color: var(--primary-blue); font-weight: 500;
+    }
+
+    #app { display: flex; width: 100%; height: 100%; }
+
+    .sidebar {
+      width: 240px; background: var(--bg-sidebar); color: #fff;
+      display: flex; flex-direction: column; flex-shrink: 0; transition: width 0.3s;
+    }
+    .brand {
+      height: 56px; display: flex; align-items: center; padding: 0 20px;
+      font-weight: 600; font-size: 16px; background: rgba(0,0,0,0.2);
+      letter-spacing: 0.5px;
+    }
+    .menu { flex: 1; padding: 12px 0; overflow-y: auto; }
+    .menu-category {
+      padding: 16px 20px 8px; font-size: 12px; color: #8994A6;
+      font-weight: 600; text-transform: uppercase; transform: scale(0.9); transform-origin: left;
+    }
+    .menu-item {
+      padding: 10px 20px; cursor: pointer; display: flex; align-items: center; gap: 10px;
+      color: #C1C6C8; font-size: 13px; border-left: 3px solid transparent; transition: all 0.2s;
+    }
+    .menu-item:hover { background: rgba(255,255,255,0.08); color: #fff; }
+    .menu-item.active { background: var(--primary-blue); color: #fff; border-left-color: #fff; }
+
+    .main-wrapper { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+    .header {
+      height: 56px; background: #fff; border-bottom: 1px solid var(--border-light);
+      display: flex; align-items: center; justify-content: space-between; padding: 0 24px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.03); z-index: 10;
+    }
+    .content { flex: 1; overflow-y: auto; padding: 20px; }
+
+    .card {
+      background: #fff; border: 1px solid var(--border-light); border-radius: 2px;
+      padding: 20px; margin-bottom: 16px;
+      box-shadow: var(--shadow-card); transition: box-shadow 0.2s;
+    }
+    .card:hover { box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
+    .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid #F2F3F5; }
+    .card-title { font-weight: 600; font-size: 15px; color: #181818; display: flex; align-items: center; gap: 8px; border-left: 3px solid var(--primary-blue); padding-left: 10px; height: 16px; line-height: 16px; }
+
+    .btn {
+      padding: 0 16px; height: 32px; border-radius: 2px; border: 1px solid #DCDCDC;
+      background: #fff; cursor: pointer; font-size: 12px; display: inline-flex; align-items: center; gap: 6px;
+      transition: all 0.2s; color: #333;
+    }
+    .btn:hover { border-color: #999; color: #000; }
+    .btn-primary { background: var(--primary-blue); color: white; border: none; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-text { border: none; background: transparent; color: var(--primary-blue); padding: 0 8px; }
+    .btn-text:hover { text-decoration: underline; background: transparent; }
+    .btn-text:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    .data-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    .data-table th { text-align: left; padding: 12px 16px; background: #F7F8FA; color: #5E6978; font-weight: 600; border-bottom: 1px solid var(--border-light); }
+    .data-table td { padding: 12px 16px; border-bottom: 1px solid var(--border-light); color: #333; }
+
+    .badge { padding: 2px 8px; border-radius: 2px; font-size: 11px; font-weight: 600; border: 1px solid transparent; }
+    .badge-red { background: #FFECEC; color: #E02020; border-color: #FFDCDC; }
+    .badge-green { background: #E8FFEA; color: #00A854; border-color: #D4F3D6; }
+    .badge-yellow { background: #FFF7E6; color: #B76E00; border-color: #FFE5B8; }
+    .badge-gray { background: #F2F3F5; color: #5E6978; border-color: #E5E6EB; }
+
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .chart-box { width: 100%; height: 320px; }
+
+    .hint { font-size: 12px; color: #6B7280; line-height: 1.5; }
+
+    .content-section {
+        display: none;
+    }
+
+    .content-section.active {
+        display: block;
+    }
+
+    .action-buttons {
+        display: flex;
+        gap: 8px;
+    }
+
+    .btn-sm {
+        padding: 6px 12px;
+        font-size: 12px;
+    }
+
+    .modal {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0,0,0,0.5);
+        z-index: 1000;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .modal.active {
+        display: flex;
+    }
+
+    .modal-content {
+        background: white;
+        padding: 30px;
+        border-radius: 12px;
+        width: 90%;
+        max-width: 600px;
+        max-height: 90vh;
+        overflow-y: auto;
+    }
+
+    .modal-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 20px;
+    }
+
+    .modal-header h3 {
+        font-size: 20px;
+        font-weight: 600;
+        color: #2c3e50;
+    }
+
+    .close-btn {
+        background: none;
+        border: none;
+        font-size: 24px;
+        cursor: pointer;
+        color: #7f8c8d;
+    }
+
+    .form-group {
+        margin-bottom: 20px;
+    }
+
+    .form-group label {
+        display: block;
+        margin-bottom: 8px;
+        font-weight: 500;
+        color: #2c3e50;
+    }
+
+    .form-group input,
+    .form-group select,
+    .form-group textarea {
+        width: 100%;
+        padding: 10px 15px;
+        border: 1px solid #ddd;
+        border-radius: 6px;
+        font-size: 14px;
+        transition: border-color 0.3s;
+    }
+
+    .form-group input:focus,
+    .form-group select:focus,
+    .form-group textarea:focus {
+        outline: none;
+        border-color: var(--primary-blue);
+    }
+
+    .form-group textarea {
+        resize: vertical;
+        min-height: 80px;
+    }
+
+    .modal-footer {
+        display: flex;
+        justify-content: flex-end;
+        gap: 10px;
+        margin-top: 20px;
+    }
+
+    .loading {
+        text-align: center;
+        padding: 40px;
+        color: #7f8c8d;
+    }
+
+    .error-message {
+        background: #f8d7da;
+        color: #721c24;
+        padding: 15px;
+        border-radius: 6px;
+        margin-bottom: 20px;
+    }
+
+    .success-message {
+        background: #d4edda;
+        color: #155724;
+        padding: 15px;
+        border-radius: 6px;
+        margin-bottom: 20px;
+    }
+
+    .search-box {
+        display: flex;
+        gap: 10px;
+        margin-bottom: 20px;
+    }
+
+    .search-box input {
+        flex: 1;
+        padding: 10px 15px;
+        border: 1px solid #ddd;
+        border-radius: 6px;
+        font-size: 14px;
+    }
+
+    .search-box input:focus {
+        outline: none;
+        border-color: var(--primary-blue);
+    }
+    </style>
+</head>
+<body>
+    <div id="loading-mask">
+        <div style="font-size: 32px; margin-bottom: 16px;"><i class="ri-loader-2-line ri-spin"></i></div>
+        <div style="font-size: 14px; color: #666;">CultureSense Enterprise</div>
+        <div style="font-size: 12px; color: #999; margin-top: 8px;">正在加载管理后台...</div>
+    </div>
+
+    <div id="app">
+        <div class="sidebar">
+            <div class="brand">
+                <img src="/static/images/CultureSenseAI.jpg" style="width: 24px; height: 24px; margin-right: 10px; border-radius: 50%;">
+                CultureSense Admin
+            </div>
+
+            <div class="menu">
+                <div class="menu-category">管理中心</div>
+                <div class="menu-item active" data-section="dashboard">
+                    <i class="ri-dashboard-line"></i> 数据统计
+                </div>
+                <div class="menu-item" data-section="users">
+                    <i class="ri-user-line"></i> 用户管理
+                </div>
+                <div class="menu-item" data-section="enterprises">
+                    <i class="ri-building-line"></i> 企业管理
+                </div>
+                <div class="menu-item" data-section="analytics">
+                    <i class="ri-bar-chart-line"></i> 可视化统计
+                </div>
+
+                <div class="menu-category">服务管理</div>
+                <div class="menu-item" data-section="pairing">
+                    <i class="ri-links-line"></i> 专家-企业配对
+                </div>
+                <div class="menu-item" data-section="experts">
+                    <i class="ri-user-star-line"></i> 专家管理
+                </div>
+
+                <div class="menu-category">系统设置</div>
+                <div class="menu-item" onclick="window.location.href='/'">
+                    <i class="ri-home-line"></i> 返回首页
+                </div>
+                <div class="menu-item" onclick="window.location.href='/logout'">
+                    <i class="ri-logout-box-line"></i> 退出登录
+                </div>
+            </div>
+        </div>
+
+        <div class="main-wrapper">
+            <div class="header">
+                <div style="font-size: 14px; color: #666;">
+                    <span style="color: #999;">管理后台 /</span> <span id="currentSection">数据统计</span>
+                </div>
+                <div style="display: flex; gap: 15px; align-items: center;">
+                    <div style="position: relative;">
+                        <div 
+                            style="width: 32px; height: 32px; background: #E0EAFF; color: var(--primary-blue); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: bold; cursor: pointer; border: 2px solid transparent; transition: all 0.3s ease;"
+                            id="userAvatar"
+                        >
+                            PA
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="content">
+                <div id="message"></div>
+
+                <!-- 数据统计 -->
+                <div class="content-section active" id="dashboard">
+                    <div class="grid-4">
+                        <div class="card">
+                            <div style="color: #666; font-size: 12px;">总用户数</div>
+                            <div style="font-size: 24px; font-weight: 700; margin-top: 4px;" id="totalUsers">0</div>
+                            <div style="color: #00A854; font-size: 12px; margin-top: 4px;">↑ 12.5% WoW</div>
+                        </div>
+                        <div class="card">
+                            <div style="color: #666; font-size: 12px;">总企业数</div>
+                            <div style="font-size: 24px; font-weight: 700; margin-top: 4px;" id="totalEnterprises">0</div>
+                            <div style="color: #00A854; font-size: 12px; margin-top: 4px;">↑ 8.2% WoW</div>
+                        </div>
+                        <div class="card">
+                            <div style="color: #666; font-size: 12px;">管理员数</div>
+                            <div style="font-size: 24px; font-weight: 700; margin-top: 4px;" id="adminCount">0</div>
+                            <div style="color: #666; font-size: 12px; margin-top: 4px;">平台管理员</div>
+                        </div>
+                        <div class="card">
+                            <div style="color: #666; font-size: 12px;">活跃企业</div>
+                            <div style="font-size: 24px; font-weight: 700; margin-top: 4px;" id="activeEnterprises">0</div>
+                            <div style="color: #00A854; font-size: 12px; margin-top: 4px;">当前活跃</div>
+                        </div>
+                    </div>
+
+                    <div class="grid-2" style="margin-top: 16px;">
+                        <div class="card">
+                            <div class="card-header">
+                                <div class="card-title">企业增长趋势</div>
+                            </div>
+                            <div id="chart-enterprise-growth" class="chart-box"></div>
+                        </div>
+                        <div class="card">
+                            <div class="card-header">
+                                <div class="card-title">用户分布</div>
+                            </div>
+                            <div id="chart-user-distribution" class="chart-box"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 用户管理 -->
+                <div class="content-section" id="users">
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-title">用户管理</div>
+                            <button class="btn btn-primary" onclick="openUserModal()"><i class="ri-add-line"></i> 添加用户</button>
+                        </div>
+                        <div class="search-box">
+                            <input type="text" id="userSearch" placeholder="搜索用户..." onkeyup="searchUsers()">
+                        </div>
+                        <div class="table-container">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>ID</th>
+                                        <th>用户名</th>
+                                        <th>邮箱</th>
+                                        <th>企业ID</th>
+                                        <th>职位</th>
+                                        <th>角色</th>
+                                        <th>创建时间</th>
+                                        <th>操作</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="usersTableBody">
+                                    <tr>
+                                        <td colspan="8" class="loading">加载中...</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 企业管理 -->
+                <div class="content-section" id="enterprises">
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-title">企业管理</div>
+                            <button class="btn btn-primary" onclick="openEnterpriseModal()"><i class="ri-add-line"></i> 添加企业</button>
+                        </div>
+                        <div class="search-box">
+                            <input type="text" id="enterpriseSearch" placeholder="搜索企业..." onkeyup="searchEnterprises()">
+                        </div>
+                        <div class="table-container">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>ID</th>
+                                        <th>企业名称</th>
+                                        <th>行业</th>
+                                        <th>规模</th>
+                                        <th>状态</th>
+                                        <th>套餐类型</th>
+                                        <th>创建时间</th>
+                                        <th>操作</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="enterprisesTableBody">
+                                    <tr>
+                                        <td colspan="8" class="loading">加载中...</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 可视化统计 -->
+                <div class="content-section" id="analytics">
+                    <div class="grid-2">
+                        <div class="card">
+                            <div class="card-header">
+                                <div class="card-title">企业行业分布</div>
+                            </div>
+                            <div id="chart-industry-distribution" class="chart-box"></div>
+                        </div>
+                        <div class="card">
+                            <div class="card-header">
+                                <div class="card-title">企业规模分布</div>
+                            </div>
+                            <div id="chart-scale-distribution" class="chart-box"></div>
+                        </div>
+                    </div>
+                    <div class="card" style="margin-top: 16px;">
+                        <div class="card-header">
+                            <div class="card-title">平台运营数据</div>
+                        </div>
+                        <div id="chart-platform-metrics" class="chart-box"></div>
+                    </div>
+                </div>
+
+                <!-- 专家-企业配对 -->
+                <div class="content-section" id="pairing">
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-title">专家-企业配对管理</div>
+                            <button class="btn btn-primary" onclick="openPairingModal()"><i class="ri-add-line"></i> 新建配对</button>
+                        </div>
+                        <div style="margin-bottom: 20px; padding: 16px; background: #F9FAFB; border-radius: 8px;">
+                            <div style="font-size: 13px; color: #666; margin-bottom: 12px;">
+                                <i class="ri-information-line"></i> 配对说明：为企业和专家建立服务关系后，该企业的工单将优先分配给配对的专家处理。
+                            </div>
+                        </div>
+                        <div class="table-container">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>配对ID</th>
+                                        <th>专家</th>
+                                        <th>专家专长</th>
+                                        <th>企业</th>
+                                        <th>企业行业</th>
+                                        <th>配对状态</th>
+                                        <th>创建时间</th>
+                                        <th>操作</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="pairingsTableBody">
+                                    <tr>
+                                        <td colspan="8" class="loading">加载中...</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 专家管理 -->
+                <div class="content-section" id="experts">
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-title">专家管理</div>
+                            <button class="btn btn-primary" onclick="openExpertModal()"><i class="ri-add-line"></i> 添加专家</button>
+                        </div>
+                        <div class="table-container">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>ID</th>
+                                        <th>姓名</th>
+                                        <th>职称</th>
+                                        <th>专长领域</th>
+                                        <th>状态</th>
+                                        <th>评分</th>
+                                        <th>服务次数</th>
+                                        <th>操作</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="expertsTableBody">
+                                    <tr>
+                                        <td colspan="8" class="loading">加载中...</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+    const apiBase = '/api/v1';
+    
+    const getAuthHeaders = () => {
+        const token = localStorage.getItem('token');
+        return {
+            'Content-Type': 'application/json',
+            'Authorization': token ? `Bearer ${token}` : ''
+        };
+    };
+
+    document.addEventListener('DOMContentLoaded', function() {
+        setTimeout(() => {
+            document.getElementById('loading-mask').style.display = 'none';
+        }, 800);
+
+        initMenuNavigation();
+        loadDashboardData();
+        initCharts();
+    });
+
+    function initMenuNavigation() {
+        const menuItems = document.querySelectorAll('.menu-item[data-section]');
+        const sections = document.querySelectorAll('.content-section');
+        const currentSection = document.getElementById('currentSection');
+
+        const sectionNames = {
+            'dashboard': '数据统计',
+            'users': '用户管理',
+            'enterprises': '企业管理',
+            'analytics': '可视化统计',
+            'pairing': '专家-企业配对',
+            'experts': '专家管理'
+        };
+
+        menuItems.forEach(item => {
+            item.addEventListener('click', function() {
+                const sectionId = this.getAttribute('data-section');
+                
+                menuItems.forEach(m => m.classList.remove('active'));
+                this.classList.add('active');
+                
+                sections.forEach(s => s.classList.remove('active'));
+                document.getElementById(sectionId).classList.add('active');
+                
+                currentSection.textContent = sectionNames[sectionId] || sectionId;
+                
+                loadSectionData(sectionId);
+            });
+        });
+    }
+
+    function loadSectionData(sectionId) {
+        switch(sectionId) {
+            case 'users':
+                loadUsers();
+                break;
+            case 'enterprises':
+                loadEnterprises();
+                break;
+            case 'pairing':
+                loadPairings();
+                break;
+            case 'experts':
+                loadExperts();
+                break;
+            case 'analytics':
+                loadAnalytics();
+                break;
+        }
+    }
+
+    async function loadDashboardData() {
+        try {
+            const res = await fetch(`${apiBase}/admin/stats`, { headers: getAuthHeaders() });
+            if (res.ok) {
+                const data = await res.json();
+                document.getElementById('totalUsers').textContent = data.total_users || 0;
+                document.getElementById('totalEnterprises').textContent = data.total_enterprises || 0;
+                document.getElementById('adminCount').textContent = data.admin_count || 0;
+                document.getElementById('activeEnterprises').textContent = data.active_enterprises || 0;
+            }
+        } catch (e) {
+            console.error('加载统计数据失败:', e);
+        }
+    }
+
+    async function loadUsers() {
+        try {
+            const res = await fetch(`${apiBase}/users/`, { headers: getAuthHeaders() });
+            if (res.ok) {
+                const data = await res.json();
+                renderUsersTable(data.items || []);
+            }
+        } catch (e) {
+            console.error('加载用户失败:', e);
+        }
+    }
+
+    function renderUsersTable(users) {
+        const tbody = document.getElementById('usersTableBody');
+        tbody.innerHTML = users.map(u => `
+            <tr>
+                <td>${u.id}</td>
+                <td>${u.username}</td>
+                <td>${u.email || '-'}</td>
+                <td>${u.enterprise_id || '-'}</td>
+                <td>${u.position || '-'}</td>
+                <td><span class="badge ${u.is_platform_admin ? 'badge-green' : 'badge-gray'}">${u.is_platform_admin ? '管理员' : '用户'}</span></td>
+                <td>${formatDate(u.created_at)}</td>
+                <td class="action-buttons">
+                    <button class="btn btn-sm btn-text" onclick="editUser(${u.id})">编辑</button>
+                    <button class="btn btn-sm btn-text" onclick="deleteUser(${u.id})">删除</button>
+                </td>
+            </tr>
+        `).join('');
+    }
+
+    async function loadEnterprises() {
+        try {
+            const res = await fetch(`${apiBase}/enterprises/`, { headers: getAuthHeaders() });
+            if (res.ok) {
+                const data = await res.json();
+                renderEnterprisesTable(data.items || []);
+            }
+        } catch (e) {
+            console.error('加载企业失败:', e);
+        }
+    }
+
+    function renderEnterprisesTable(enterprises) {
+        const tbody = document.getElementById('enterprisesTableBody');
+        tbody.innerHTML = enterprises.map(e => `
+            <tr>
+                <td>${e.id}</td>
+                <td>${e.name}</td>
+                <td>${e.industry || '-'}</td>
+                <td>${e.scale || '-'}</td>
+                <td><span class="badge ${e.is_active ? 'badge-green' : 'badge-gray'}">${e.is_active ? '活跃' : '停用'}</span></td>
+                <td>${e.plan_type || '-'}</td>
+                <td>${formatDate(e.created_at)}</td>
+                <td class="action-buttons">
+                    <button class="btn btn-sm btn-text" onclick="editEnterprise(${e.id})">编辑</button>
+                    <button class="btn btn-sm btn-text" onclick="deleteEnterprise(${e.id})">删除</button>
+                </td>
+            </tr>
+        `).join('');
+    }
+
+    async function loadExperts() {
+        try {
+            const res = await fetch(`${apiBase}/experts/`, { headers: getAuthHeaders() });
+            if (res.ok) {
+                const data = await res.json();
+                renderExpertsTable(data.items || []);
+            }
+        } catch (e) {
+            console.error('加载专家失败:', e);
+        }
+    }
+
+    function renderExpertsTable(experts) {
+        const tbody = document.getElementById('expertsTableBody');
+        tbody.innerHTML = experts.map(e => `
+            <tr>
+                <td>${e.id}</td>
+                <td>${e.name}</td>
+                <td>${e.title || '-'}</td>
+                <td>${(e.specialties || []).join(', ') || '-'}</td>
+                <td><span class="badge ${e.status === 'online' ? 'badge-green' : e.status === 'busy' ? 'badge-yellow' : 'badge-gray'}">${e.status}</span></td>
+                <td>${e.avg_rating || '-'}</td>
+                <td>${e.total_sessions || 0}</td>
+                <td class="action-buttons">
+                    <button class="btn btn-sm btn-text" onclick="editExpert(${e.id})">编辑</button>
+                    <button class="btn btn-sm btn-text" onclick="toggleExpertStatus(${e.id})">${e.is_active ? '停用' : '启用'}</button>
+                </td>
+            </tr>
+        `).join('');
+    }
+
+    async function loadPairings() {
+        try {
+            const res = await fetch(`${apiBase}/pairings/`, { headers: getAuthHeaders() });
+            if (res.ok) {
+                const data = await res.json();
+                renderPairingsTable(data.items || []);
+            }
+        } catch (e) {
+            console.error('加载配对失败:', e);
+        }
+    }
+
+    function renderPairingsTable(pairings) {
+        const tbody = document.getElementById('pairingsTableBody');
+        tbody.innerHTML = pairings.map(p => `
+            <tr>
+                <td>${p.id}</td>
+                <td>${p.expert_name}</td>
+                <td>${p.expert_specialties || '-'}</td>
+                <td>${p.enterprise_name}</td>
+                <td>${p.enterprise_industry || '-'}</td>
+                <td><span class="badge ${p.is_active ? 'badge-green' : 'badge-gray'}">${p.is_active ? '生效中' : '已停用'}</span></td>
+                <td>${formatDate(p.created_at)}</td>
+                <td class="action-buttons">
+                    <button class="btn btn-sm btn-text" onclick="togglePairing(${p.id})">${p.is_active ? '停用' : '启用'}</button>
+                    <button class="btn btn-sm btn-text" onclick="deletePairing(${p.id})">删除</button>
+                </td>
+            </tr>
+        `).join('');
+    }
+
+    function initCharts() {
+        const growthChart = echarts.init(document.getElementById('chart-enterprise-growth'));
+        growthChart.setOption({
+            tooltip: { trigger: 'axis' },
+            xAxis: { type: 'category', data: ['1月', '2月', '3月', '4月', '5月', '6月'] },
+            yAxis: { type: 'value' },
+            series: [{
+                name: '新增企业',
+                type: 'line',
+                smooth: true,
+                data: [12, 18, 25, 32, 28, 45],
+                areaStyle: { opacity: 0.3 },
+                itemStyle: { color: '#006EFF' }
+            }]
+        });
+
+        const distChart = echarts.init(document.getElementById('chart-user-distribution'));
+        distChart.setOption({
+            tooltip: { trigger: 'item' },
+            series: [{
+                name: '用户分布',
+                type: 'pie',
+                radius: ['40%', '70%'],
+                data: [
+                    { value: 45, name: '企业管理员' },
+                    { value: 120, name: '普通用户' },
+                    { value: 15, name: '专家' },
+                    { value: 5, name: '平台管理员' }
+                ]
+            }]
+        });
+    }
+
+    function formatDate(dateStr) {
+        if (!dateStr) return '-';
+        const d = new Date(dateStr);
+        return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+    }
+
+    function showMessage(msg, type = 'success') {
+        const msgDiv = document.getElementById('message');
+        msgDiv.innerHTML = `<div class="${type}-message">${msg}</div>`;
+        setTimeout(() => { msgDiv.innerHTML = ''; }, 3000);
+    }
+    </script>
+</body>
+</html>
+
+--------------------------------------------------------------------------------
+
+【文件2】pages/login.html - 登录页面
+--------------------------------------------------------------------------------
+
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login | CultureSense AI</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow: hidden;
+        }
+        
+        .background-decor {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+        }
+        
+        .decor-circle {
+            position: absolute;
+            border-radius: 50%;
+            opacity: 0.1;
+            animation: float 6s ease-in-out infinite;
+        }
+        
+        .decor-circle:nth-child(1) {
+            width: 300px;
+            height: 300px;
+            background: #006EFF;
+            top: -100px;
+            right: -100px;
+            animation-delay: 0s;
+        }
+        
+        .decor-circle:nth-child(2) {
+            width: 200px;
+            height: 200px;
+            background: #FF6B6B;
+            bottom: -50px;
+            left: -50px;
+            animation-delay: 2s;
+        }
+        
+        .decor-circle:nth-child(3) {
+            width: 150px;
+            height: 150px;
+            background: #4ECDC4;
+            top: 50%;
+            left: -75px;
+            animation-delay: 4s;
+        }
+        
+        @keyframes float {
+            0% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-20px) rotate(180deg); }
+            100% { transform: translateY(0px) rotate(360deg); }
+        }
+        
+        .login-container {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 16px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            padding: 48px;
+            width: 100%;
+            max-width: 450px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            animation: fadeIn 0.8s ease-out;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .login-header {
+            text-align: center;
+            margin-bottom: 36px;
+        }
+        
+        .logo {
+            width: 90px;
+            height: 90px;
+            margin: 0 auto 24px;
+            display: block;
+            border-radius: 50%;
+            box-shadow: 0 4px 12px rgba(0, 110, 255, 0.2);
+            transition: transform 0.3s ease;
+        }
+        
+        .logo:hover { transform: scale(1.05); }
+        
+        .login-header h1 {
+            color: #2c3e50;
+            font-size: 28px;
+            margin-bottom: 12px;
+            font-weight: 700;
+        }
+        
+        .login-header p {
+            color: #7f8c8d;
+            font-size: 14px;
+            line-height: 1.5;
+            max-width: 320px;
+            margin: 0 auto;
+        }
+        
+        .form-group {
+            margin-bottom: 24px;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #34495e;
+            font-size: 14px;
+            font-weight: 600;
+        }
+        
+        .form-group input {
+            width: 100%;
+            padding: 14px 16px;
+            border: 2px solid #e1e8ed;
+            border-radius: 10px;
+            font-size: 15px;
+            transition: all 0.3s ease;
+            background: #f9f9f9;
+        }
+        
+        .form-group input:focus {
+            outline: none;
+            border-color: #006EFF;
+            box-shadow: 0 0 0 3px rgba(0, 110, 255, 0.1);
+            background: white;
+        }
+        
+        .btn {
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(135deg, #006EFF 0%, #0047a3 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(0, 110, 255, 0.3);
+        }
+        
+        .btn:active { transform: translateY(0); }
+        
+        .error-message {
+            background-color: #ffebee;
+            color: #c62828;
+            padding: 12px 16px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            font-size: 14px;
+            border-left: 4px solid #c62828;
+            animation: slideIn 0.3s ease;
+        }
+        
+        .success-message {
+            background-color: #e8f5e8;
+            color: #2e7d32;
+            padding: 12px 16px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            font-size: 14px;
+            border-left: 4px solid #2e7d32;
+            animation: slideIn 0.3s ease;
+        }
+        
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(-10px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+        
+        .brand-tagline {
+            text-align: center;
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 1px solid #f0f0f0;
+        }
+        
+        .brand-tagline p {
+            color: #95a5a6;
+            font-size: 12px;
+            line-height: 1.4;
+        }
+    </style>
+</head>
+<body>
+    <div class="background-decor">
+        <div class="decor-circle"></div>
+        <div class="decor-circle"></div>
+        <div class="decor-circle"></div>
+    </div>
+    
+    <div class="login-container">
+        <div class="login-header">
+            <img src="/static/images/CultureSenseAI.jpg" alt="CultureSense AI Logo" class="logo">
+            <h1>Welcome to CultureSense AI</h1>
+            <p>东南亚美妆市场的跨文化营销决策平台</p>
+        </div>
+        
+        <div class="error-message" style="display: none;"></div>
+        <div class="success-message" style="display: none;"></div>
+        
+        <form method="post" action="/login">
+            <div class="form-group">
+                <label for="username">Username</label>
+                <input type="text" id="username" name="username" required>
+            </div>
+            
+            <div class="form-group">
+                <label for="password">Password</label>
+                <input type="password" id="password" name="password" required>
+            </div>
+            
+            <button type="submit" class="btn">Sign In</button>
+        </form>
+        
+        <div class="brand-tagline">
+            <p>实时趋势预测 • 内容合规风控 • ROI 因果推断</p>
+            <p>Global Decision Platform for Beauty Brands in Southeast Asia</p>
+        </div>
+    </div>
+</body>
+</html>
+
+--------------------------------------------------------------------------------
+
+【文件3】app/db/models.py - Enterprise 数据模型
+--------------------------------------------------------------------------------
+
+class Enterprise(Base):
+    __tablename__ = "enterprises"
+    
+    id = Column(Integer, primary_key=True, index=True)
+    name = Column(String(100), nullable=False)
+    industry = Column(String(50), nullable=True)
+    scale = Column(String(20), default="1-50")
+    country = Column(String(50), nullable=True)
+    city = Column(String(50), nullable=True)
+    address = Column(String(200), nullable=True)
+    contact_email = Column(String(100), nullable=True)
+    contact_phone = Column(String(20), nullable=True)
+    
+    plan_type = Column(String(20), default="free")
+    is_active = Column(Boolean, default=True, index=True)
+    subscription_start = Column(DateTime(timezone=True), nullable=True)
+    subscription_end = Column(DateTime(timezone=True), nullable=True)
+    
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+    
+    users = relationship("User", back_populates="enterprise")
+    tickets = relationship("Ticket", back_populates="enterprise")
+    live_sessions = relationship("LiveSupportSession", back_populates="enterprise")
+    dashboard = relationship("EnterpriseDashboard", back_populates="enterprise", uselist=False)
+    expert_pairings = relationship("ExpertEnterprisePairing", back_populates="enterprise")
+
+
+class ExpertEnterprisePairing(Base):
+    __tablename__ = "expert_enterprise_pairings"
+    
+    id = Column(Integer, primary_key=True, index=True)
+    expert_id = Column(Integer, ForeignKey("experts.id", ondelete="CASCADE"), nullable=False, index=True)
+    enterprise_id = Column(Integer, ForeignKey("enterprises.id", ondelete="CASCADE"), nullable=False, index=True)
+    is_active = Column(Boolean, default=True, index=True)
+    notes = Column(Text, nullable=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+    
+    expert = relationship("Expert", back_populates="enterprise_pairings")
+    enterprise = relationship("Enterprise", back_populates="expert_pairings")
+
+================================================================================
+                              文档结束
+================================================================================

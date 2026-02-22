@@ -1,0 +1,856 @@
+================================================================================
+                    CultureSenseAI 专家服务调度系统
+                         源代码文档 V1.0
+================================================================================
+
+【软件名称】CultureSenseAI 专家服务调度系统
+【软件简称】专家调度系统
+【版本号】V1.0
+
+【功能说明】
+本系统是面向专家用户的服务工作台，提供专家状态管理、工单处理、等待队列管理、
+实时会话服务等核心功能。系统支持专家在线状态切换、工单分配处理、满意度统计等。
+
+================================================================================
+                              源代码清单
+================================================================================
+
+【文件1】pages/expert-service.html - 专家服务工作台页面
+--------------------------------------------------------------------------------
+
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>专家服务 | CultureSense AI</title>
+
+  <script src="https://unpkg.com/vue@3.3.4/dist/vue.global.prod.js"></script>
+  <link href="https://unpkg.com/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet">
+
+  <style>
+    :root {
+      --primary-blue: #006EFF;
+      --primary-hover: #005BCB;
+      --bg-body: #F2F3F5;
+      --text-main: #181818;
+      --text-sub: #5E6978;
+      --border-light: #E5E6EB;
+      --success: #00A854;
+      --warning: #B76E00;
+      --danger: #E02020;
+    }
+
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: var(--bg-body); color: var(--text-main);
+    }
+    * { box-sizing: border-box; }
+
+    #app { display: flex; width: 100%; height: 100%; }
+
+    .sidebar {
+      width: 240px; background: #1E222D; color: #fff;
+      display: flex; flex-direction: column; flex-shrink: 0;
+    }
+    .brand {
+      height: 56px; display: flex; align-items: center; padding: 0 20px;
+      font-weight: 600; font-size: 16px; background: rgba(0,0,0,0.2);
+    }
+    .menu { flex: 1; padding: 12px 0; overflow-y: auto; }
+    .menu-category {
+      padding: 16px 20px 8px; font-size: 12px; color: #8994A6;
+      font-weight: 600; text-transform: uppercase;
+    }
+    .menu-item {
+      padding: 10px 20px; cursor: pointer; display: flex; align-items: center; gap: 10px;
+      color: #C1C6C8; font-size: 13px; border-left: 3px solid transparent; transition: all 0.2s;
+    }
+    .menu-item:hover { background: rgba(255,255,255,0.08); color: #fff; }
+    .menu-item.active { background: var(--primary-blue); color: #fff; border-left-color: #fff; }
+
+    .notification-badge {
+      position: absolute; right: 20px; background: var(--danger);
+      color: #fff; font-size: 10px; padding: 2px 6px; border-radius: 10px;
+    }
+
+    .main-wrapper { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+    .header {
+      height: 56px; background: #fff; border-bottom: 1px solid var(--border-light);
+      display: flex; align-items: center; justify-content: space-between; padding: 0 24px;
+    }
+    .content { flex: 1; overflow-y: auto; padding: 20px; }
+
+    .card {
+      background: #fff; border: 1px solid var(--border-light); border-radius: 2px;
+      padding: 20px; margin-bottom: 16px;
+    }
+    .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+    .card-title { font-weight: 600; font-size: 15px; color: #181818; }
+
+    .btn {
+      padding: 0 16px; height: 32px; border-radius: 2px; border: 1px solid #DCDCDC;
+      background: #fff; cursor: pointer; font-size: 12px; display: inline-flex; align-items: center; gap: 6px;
+      transition: all 0.2s; color: #333;
+    }
+    .btn-primary { background: var(--primary-blue); color: white; border: none; }
+    .btn-success { background: var(--success); color: white; border: none; }
+    .btn-danger { background: var(--danger); color: white; border: none; }
+
+    .data-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    .data-table th { text-align: left; padding: 12px 16px; background: #F7F8FA; color: #5E6978; font-weight: 600; }
+    .data-table td { padding: 12px 16px; border-bottom: 1px solid var(--border-light); }
+
+    .badge { padding: 2px 8px; border-radius: 2px; font-size: 11px; font-weight: 600; }
+    .badge-online { background: #E8FFEA; color: #00A854; }
+    .badge-busy { background: #FFF7E6; color: #B76E00; }
+    .badge-offline { background: #F2F3F5; color: #5E6978; }
+
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+    .stat-card { text-align: center; padding: 20px; }
+    .stat-value { font-size: 28px; font-weight: 700; color: var(--primary-blue); }
+    .stat-label { font-size: 12px; color: #666; margin-top: 4px; }
+
+    .status-toggle {
+      display: flex; gap: 8px; align-items: center;
+    }
+    .status-btn {
+      padding: 8px 16px; border-radius: 4px; border: 1px solid var(--border-light);
+      background: #fff; cursor: pointer; font-size: 12px;
+    }
+    .status-btn.active { background: var(--primary-blue); color: #fff; border-color: var(--primary-blue); }
+
+    .queue-item {
+      padding: 16px; border: 1px solid var(--border-light); border-radius: 4px;
+      margin-bottom: 12px; background: #fff;
+    }
+    .queue-item-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .queue-item-title { font-weight: 600; font-size: 14px; }
+    .queue-item-meta { font-size: 12px; color: #666; }
+    .queue-item-actions { display: flex; gap: 8px; margin-top: 12px; }
+
+    .chat-container {
+      display: flex; flex-direction: column; height: 100%;
+    }
+    .chat-messages {
+      flex: 1; overflow-y: auto; padding: 16px; background: #F9FAFB;
+    }
+    .message {
+      margin-bottom: 16px; max-width: 70%;
+    }
+    .message.sent { margin-left: auto; }
+    .message.received { margin-right: auto; }
+    .message-bubble {
+      padding: 10px 14px; border-radius: 8px; font-size: 13px;
+    }
+    .message.sent .message-bubble { background: var(--primary-blue); color: #fff; }
+    .message.received .message-bubble { background: #fff; border: 1px solid var(--border-light); }
+    .chat-input {
+      padding: 16px; background: #fff; border-top: 1px solid var(--border-light);
+      display: flex; gap: 12px;
+    }
+    .chat-input textarea {
+      flex: 1; padding: 10px; border: 1px solid var(--border-light);
+      border-radius: 4px; resize: none; font-size: 13px;
+    }
+  </style>
+</head>
+<body>
+
+<div id="app">
+  <div class="sidebar">
+    <div class="brand">
+      <img src="/static/images/CultureSenseAI.jpg" style="width: 24px; height: 24px; margin-right: 10px; border-radius: 50%;">
+      CultureSense
+    </div>
+    <div class="menu">
+      <div class="menu-category">专家服务</div>
+      <div class="menu-item" :class="{active: currentView === 'dashboard'}" @click="currentView = 'dashboard'">
+        <i class="ri-dashboard-line"></i> 工作台
+      </div>
+      <div class="menu-item" :class="{active: currentView === 'waiting'}" @click="currentView = 'waiting'" style="position: relative;">
+        <i class="ri-user-add-line"></i> 等待队列
+        <span v-if="waitingCount > 0" class="notification-badge">{{ waitingCount }}</span>
+      </div>
+      <div class="menu-item" :class="{active: currentView === 'tickets'}" @click="currentView = 'tickets'">
+        <i class="ri-ticket-line"></i> 工单处理
+      </div>
+      <div class="menu-item" :class="{active: currentView === 'sessions'}" @click="currentView = 'sessions'">
+        <i class="ri-chat-3-line"></i> 会话记录
+      </div>
+      <div class="menu-item" :class="{active: currentView === 'stats'}" @click="currentView = 'stats'">
+        <i class="ri-bar-chart-line"></i> 统计分析
+      </div>
+    </div>
+  </div>
+
+  <div class="main-wrapper">
+    <div class="header">
+      <div style="font-size: 14px; color: #666;">
+        <span style="color: #999;">专家服务 /</span> {{ viewTitles[currentView] }}
+      </div>
+      <div class="status-toggle">
+        <span style="font-size: 12px; color: #666;">状态：</span>
+        <button class="status-btn" :class="{active: expertStatus === 'online'}" @click="setStatus('online')">
+          <i class="ri-checkbox-blank-circle-fill" style="color: #00A854;"></i> 在线
+        </button>
+        <button class="status-btn" :class="{active: expertStatus === 'busy'}" @click="setStatus('busy')">
+          <i class="ri-checkbox-blank-circle-fill" style="color: #B76E00;"></i> 忙碌
+        </button>
+        <button class="status-btn" :class="{active: expertStatus === 'offline'}" @click="setStatus('offline')">
+          <i class="ri-checkbox-blank-circle-fill" style="color: #999;"></i> 离线
+        </button>
+      </div>
+    </div>
+
+    <div class="content">
+      <!-- 工作台 -->
+      <div v-show="currentView === 'dashboard'">
+        <div class="grid-4">
+          <div class="card stat-card">
+            <div class="stat-value">{{ stats.todaySessions }}</div>
+            <div class="stat-label">今日会话</div>
+          </div>
+          <div class="card stat-card">
+            <div class="stat-value">{{ stats.pendingTickets }}</div>
+            <div class="stat-label">待处理工单</div>
+          </div>
+          <div class="card stat-card">
+            <div class="stat-value">{{ stats.avgRating }}</div>
+            <div class="stat-label">平均评分</div>
+          </div>
+          <div class="card stat-card">
+            <div class="stat-value">{{ stats.totalResolved }}</div>
+            <div class="stat-label">累计解决</div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top: 16px;">
+          <div class="card-header">
+            <div class="card-title">待处理工单</div>
+            <button class="btn btn-primary" @click="currentView = 'tickets'">查看全部</button>
+          </div>
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>工单编号</th>
+                <th>标题</th>
+                <th>优先级</th>
+                <th>状态</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="ticket in pendingTickets" :key="ticket.id">
+                <td>{{ ticket.ticket_no }}</td>
+                <td>{{ ticket.title }}</td>
+                <td>{{ priorityLabels[ticket.priority] }}</td>
+                <td><span class="badge" :class="'badge-' + ticket.status">{{ statusLabels[ticket.status] }}</span></td>
+                <td>
+                  <button class="btn" @click="acceptTicket(ticket)">接单</button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 等待队列 -->
+      <div v-show="currentView === 'waiting'">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">等待队列 ({{ waitingQueue.length }} 人等待)</div>
+            <button class="btn btn-primary" @click="refreshQueue">
+              <i class="ri-refresh-line"></i> 刷新
+            </button>
+          </div>
+          <div v-if="waitingQueue.length === 0" style="text-align: center; padding: 40px; color: #999;">
+            <i class="ri-user-search-line" style="font-size: 48px;"></i>
+            <p style="margin-top: 16px;">暂无等待用户</p>
+          </div>
+          <div v-else>
+            <div class="queue-item" v-for="item in waitingQueue" :key="item.id">
+              <div class="queue-item-header">
+                <div class="queue-item-title">{{ item.subject || '咨询请求' }}</div>
+                <span class="badge badge-waiting">等待中</span>
+              </div>
+              <div class="queue-item-meta">
+                <span>用户：{{ item.user_name }}</span> | 
+                <span>类别：{{ categoryLabels[item.category] || '其他' }}</span> |
+                <span>等待时间：{{ formatWaitTime(item.waiting_since) }}</span>
+              </div>
+              <div class="queue-item-actions">
+                <button class="btn btn-success" @click="acceptSession(item)">
+                  <i class="ri-user-add-line"></i> 接入服务
+                </button>
+                <button class="btn" @click="viewDetails(item)">查看详情</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 工单处理 -->
+      <div v-show="currentView === 'tickets'">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">我的工单</div>
+          </div>
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>工单编号</th>
+                <th>标题</th>
+                <th>企业</th>
+                <th>优先级</th>
+                <th>状态</th>
+                <th>创建时间</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="ticket in myTickets" :key="ticket.id">
+                <td>{{ ticket.ticket_no }}</td>
+                <td>{{ ticket.title }}</td>
+                <td>{{ ticket.enterprise_name }}</td>
+                <td>{{ priorityLabels[ticket.priority] }}</td>
+                <td><span class="badge" :class="'badge-' + ticket.status">{{ statusLabels[ticket.status] }}</span></td>
+                <td>{{ formatDate(ticket.created_at) }}</td>
+                <td>
+                  <button class="btn" @click="viewTicket(ticket)">处理</button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 统计分析 -->
+      <div v-show="currentView === 'stats'">
+        <div class="grid-4">
+          <div class="card stat-card">
+            <div class="stat-value">{{ stats.totalSessions }}</div>
+            <div class="stat-label">总会话数</div>
+          </div>
+          <div class="card stat-card">
+            <div class="stat-value">{{ stats.totalTickets }}</div>
+            <div class="stat-label">处理工单</div>
+          </div>
+          <div class="card stat-card">
+            <div class="stat-value">{{ stats.avgRating }}</div>
+            <div class="stat-label">平均评分</div>
+          </div>
+          <div class="card stat-card">
+            <div class="stat-value">{{ stats.responseRate }}%</div>
+            <div class="stat-label">响应率</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const { createApp, ref, reactive, onMounted, computed } = Vue;
+
+createApp({
+  setup() {
+    const currentView = ref('dashboard');
+    const viewTitles = {
+      dashboard: '工作台',
+      waiting: '等待队列',
+      tickets: '工单处理',
+      sessions: '会话记录',
+      stats: '统计分析'
+    };
+
+    const expertStatus = ref('online');
+    const waitingCount = ref(0);
+    const waitingQueue = ref([]);
+    const pendingTickets = ref([]);
+    const myTickets = ref([]);
+
+    const stats = reactive({
+      todaySessions: 12,
+      pendingTickets: 5,
+      avgRating: 4.8,
+      totalResolved: 156,
+      totalSessions: 234,
+      totalTickets: 189,
+      responseRate: 98
+    });
+
+    const statusLabels = {
+      open: '待处理',
+      in_progress: '处理中',
+      waiting: '等待中',
+      resolved: '已解决',
+      closed: '已关闭'
+    };
+
+    const priorityLabels = {
+      low: '低',
+      medium: '中',
+      high: '高',
+      urgent: '紧急'
+    };
+
+    const categoryLabels = {
+      technical: '技术问题',
+      business: '业务咨询',
+      feature: '功能建议',
+      other: '其他'
+    };
+
+    const apiBase = '/api/v1';
+    const getAuthHeaders = () => {
+      const token = localStorage.getItem('token');
+      return {
+        'Content-Type': 'application/json',
+        'Authorization': token ? `Bearer ${token}` : ''
+      };
+    };
+
+    const setStatus = async (status) => {
+      try {
+        const res = await fetch(`${apiBase}/experts/me/status/${status}`, {
+          method: 'PUT',
+          headers: getAuthHeaders()
+        });
+        if (res.ok) {
+          expertStatus.value = status;
+        }
+      } catch (e) {
+        console.error('更新状态失败:', e);
+      }
+    };
+
+    const refreshQueue = async () => {
+      try {
+        const res = await fetch(`${apiBase}/live-support/queue`, {
+          headers: getAuthHeaders()
+        });
+        if (res.ok) {
+          const data = await res.json();
+          waitingQueue.value = data.waiting || [];
+          waitingCount.value = waitingQueue.value.length;
+        }
+      } catch (e) {
+        console.error('刷新队列失败:', e);
+      }
+    };
+
+    const acceptSession = async (item) => {
+      try {
+        const res = await fetch(`${apiBase}/live-support/${item.id}/accept`, {
+          method: 'POST',
+          headers: getAuthHeaders()
+        });
+        if (res.ok) {
+          refreshQueue();
+        }
+      } catch (e) {
+        console.error('接入会话失败:', e);
+      }
+    };
+
+    const acceptTicket = async (ticket) => {
+      try {
+        const res = await fetch(`${apiBase}/tickets/${ticket.id}/status/in_progress`, {
+          method: 'POST',
+          headers: getAuthHeaders()
+        });
+        if (res.ok) {
+          loadPendingTickets();
+        }
+      } catch (e) {
+        console.error('接单失败:', e);
+      }
+    };
+
+    const loadPendingTickets = async () => {
+      try {
+        const res = await fetch(`${apiBase}/tickets/?status=open,in_progress`, {
+          headers: getAuthHeaders()
+        });
+        if (res.ok) {
+          const data = await res.json();
+          pendingTickets.value = data.items || [];
+        }
+      } catch (e) {
+        console.error('加载工单失败:', e);
+      }
+    };
+
+    const formatDate = (dateStr) => {
+      if (!dateStr) return '';
+      const d = new Date(dateStr);
+      return `${d.getMonth()+1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`;
+    };
+
+    const formatWaitTime = (since) => {
+      if (!since) return '未知';
+      const diff = Date.now() - new Date(since).getTime();
+      const mins = Math.floor(diff / 60000);
+      if (mins < 60) return `${mins}分钟`;
+      const hours = Math.floor(mins / 60);
+      return `${hours}小时${mins % 60}分钟`;
+    };
+
+    onMounted(() => {
+      refreshQueue();
+      loadPendingTickets();
+    });
+
+    return {
+      currentView, viewTitles, expertStatus, waitingCount, waitingQueue,
+      pendingTickets, myTickets, stats,
+      statusLabels, priorityLabels, categoryLabels,
+      setStatus, refreshQueue, acceptSession, acceptTicket,
+      formatDate, formatWaitTime
+    };
+  }
+}).mount('#app');
+</script>
+</body>
+</html>
+
+--------------------------------------------------------------------------------
+
+【文件2】pages/expert-login.html - 专家登录页面
+--------------------------------------------------------------------------------
+
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>专家登录 | CultureSense AI</title>
+  <script src="https://unpkg.com/vue@3.3.4/dist/vue.global.prod.js"></script>
+  <link href="https://unpkg.com/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet">
+  <style>
+    :root {
+      --primary-blue: #006EFF;
+      --primary-hover: #005BCB;
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: linear-gradient(135deg, #1E222D 0%, #2D3748 100%);
+      min-height: 100vh; display: flex; align-items: center; justify-content: center;
+    }
+    .login-container {
+      background: #fff; border-radius: 12px; padding: 40px; width: 400px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+    }
+    .login-header { text-align: center; margin-bottom: 32px; }
+    .login-header img { width: 64px; height: 64px; border-radius: 50%; margin-bottom: 16px; }
+    .login-header h1 { font-size: 20px; color: #1E222D; margin-bottom: 8px; }
+    .login-header p { font-size: 13px; color: #666; }
+    .form-group { margin-bottom: 20px; }
+    .form-group label { display: block; font-size: 13px; color: #333; margin-bottom: 6px; font-weight: 500; }
+    .form-group input {
+      width: 100%; height: 40px; padding: 0 12px; border: 1px solid #E5E6EB;
+      border-radius: 4px; font-size: 14px; transition: border-color 0.2s;
+    }
+    .form-group input:focus { outline: none; border-color: var(--primary-blue); }
+    .btn {
+      width: 100%; height: 44px; background: var(--primary-blue); color: #fff;
+      border: none; border-radius: 4px; font-size: 14px; font-weight: 600;
+      cursor: pointer; transition: background 0.2s;
+    }
+    .btn:hover { background: var(--primary-hover); }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .error-msg { background: #FFECEC; color: #E02020; padding: 12px; border-radius: 4px; font-size: 13px; margin-bottom: 16px; }
+  </style>
+</head>
+<body>
+<div id="app">
+  <div class="login-container">
+    <div class="login-header">
+      <img src="/static/images/CultureSenseAI.jpg" alt="Logo">
+      <h1>专家服务登录</h1>
+      <p>登录以开始提供专家服务</p>
+    </div>
+    <div class="error-msg" v-if="error">{{ error }}</div>
+    <form @submit.prevent="login">
+      <div class="form-group">
+        <label>用户名</label>
+        <input type="text" v-model="username" placeholder="请输入用户名" required>
+      </div>
+      <div class="form-group">
+        <label>密码</label>
+        <input type="password" v-model="password" placeholder="请输入密码" required>
+      </div>
+      <button type="submit" class="btn" :disabled="loading">
+        {{ loading ? '登录中...' : '登录' }}
+      </button>
+    </form>
+  </div>
+</div>
+<script>
+const { createApp, ref } = Vue;
+createApp({
+  setup() {
+    const username = ref('');
+    const password = ref('');
+    const loading = ref(false);
+    const error = ref('');
+    
+    const login = async () => {
+      loading.value = true;
+      error.value = '';
+      try {
+        const res = await fetch('/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: `username=${encodeURIComponent(username.value)}&password=${encodeURIComponent(password.value)}`
+        });
+        if (res.ok) {
+          window.location.href = '/expert-service';
+        } else {
+          const data = await res.json();
+          error.value = data.detail || '登录失败';
+        }
+      } catch (e) {
+        error.value = '网络错误，请重试';
+      } finally {
+        loading.value = false;
+      }
+    };
+    
+    return { username, password, loading, error, login };
+  }
+}).mount('#app');
+</script>
+</body>
+</html>
+
+--------------------------------------------------------------------------------
+
+【文件3】app/api/v1/endpoints/experts.py - 专家 API 接口
+--------------------------------------------------------------------------------
+
+from fastapi import APIRouter, Depends, HTTPException, status, Query
+from sqlalchemy.orm import Session
+from typing import Optional
+from app.db.session import get_db
+from app.db.models import User
+from app.db.crud import crud_expert, crud_live_support_session, crud_live_support_message
+from app.api.deps import get_current_active_user
+from app.schemas.support import (
+    ExpertCreate, ExpertUpdate, ExpertResponse, ExpertListResponse,
+    LiveSupportSessionCreate, LiveSupportSessionResponse,
+    LiveSupportSessionDetailResponse, LiveSupportSessionListResponse,
+    LiveSupportMessageCreate, LiveSupportMessageResponse,
+    WaitingQueueResponse
+)
+
+router = APIRouter()
+
+
+@router.post(
+    "/",
+    response_model=ExpertResponse,
+    status_code=status.HTTP_201_CREATED,
+    summary="创建专家",
+    description="创建新的专家账号（需要管理员权限）"
+)
+def create_expert(
+    expert: ExpertCreate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_active_user)
+):
+    if not current_user.is_platform_admin:
+        raise HTTPException(status_code=403, detail="需要平台管理员权限")
+    
+    existing = crud_expert.get_by_user_id(db, expert.user_id)
+    if existing:
+        raise HTTPException(status_code=400, detail="该用户已是专家")
+    
+    db_expert = crud_expert.create(db, expert)
+    return db_expert
+
+
+@router.get(
+    "/",
+    response_model=ExpertListResponse,
+    summary="获取专家列表",
+    description="获取专家列表"
+)
+def get_experts(
+    page: int = Query(1, ge=1),
+    page_size: int = Query(10, ge=1, le=100),
+    status: Optional[str] = None,
+    specialty: Optional[str] = None,
+    is_active: Optional[bool] = None,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_active_user)
+):
+    skip = (page - 1) * page_size
+    experts = crud_expert.get_multi(
+        db, skip=skip, limit=page_size,
+        status=status, specialty=specialty, is_active=is_active
+    )
+    total = len(crud_expert.get_multi(db, limit=1000, status=status, specialty=specialty, is_active=is_active))
+    
+    return ExpertListResponse(
+        items=[ExpertResponse.model_validate(e) for e in experts],
+        total=total,
+        page=page,
+        page_size=page_size
+    )
+
+
+@router.get(
+    "/available",
+    response_model=ExpertListResponse,
+    summary="获取可用专家",
+    description="获取当前可用的专家列表"
+)
+def get_available_experts(
+    specialty: Optional[str] = None,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_active_user)
+):
+    experts = crud_expert.get_available(db, specialty)
+    return ExpertListResponse(
+        items=[ExpertResponse.model_validate(e) for e in experts],
+        total=len(experts),
+        page=1,
+        page_size=len(experts)
+    )
+
+
+@router.get(
+    "/me",
+    response_model=ExpertResponse,
+    summary="获取当前专家信息",
+    description="获取当前登录用户的专家信息"
+)
+def get_my_expert_info(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_active_user)
+):
+    expert = crud_expert.get_by_user_id(db, current_user.id)
+    if not expert:
+        raise HTTPException(status_code=404, detail="当前用户不是专家")
+    return ExpertResponse.model_validate(expert)
+
+
+@router.put(
+    "/me",
+    response_model=ExpertResponse,
+    summary="更新专家信息",
+    description="更新当前专家的信息"
+)
+def update_my_expert_info(
+    expert: ExpertUpdate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_active_user)
+):
+    db_expert = crud_expert.get_by_user_id(db, current_user.id)
+    if not db_expert:
+        raise HTTPException(status_code=404, detail="当前用户不是专家")
+    
+    updated = crud_expert.update(db, db_expert.id, expert)
+    return ExpertResponse.model_validate(updated)
+
+
+@router.put(
+    "/me/status/{expert_status}",
+    response_model=ExpertResponse,
+    summary="更新在线状态",
+    description="更新专家的在线状态"
+)
+def update_expert_status(
+    expert_status: str,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_active_user)
+):
+    valid_statuses = ["online", "busy", "offline", "away"]
+    if expert_status not in valid_statuses:
+        raise HTTPException(status_code=400, detail="无效的状态值")
+    
+    db_expert = crud_expert.get_by_user_id(db, current_user.id)
+    if not db_expert:
+        raise HTTPException(status_code=404, detail="当前用户不是专家")
+    
+    updated = crud_expert.update_status(db, db_expert.id, expert_status)
+    return ExpertResponse.model_validate(updated)
+
+
+@router.get(
+    "/{expert_id}",
+    response_model=ExpertResponse,
+    summary="获取专家详情",
+    description="获取指定专家的详细信息"
+)
+def get_expert(
+    expert_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_active_user)
+):
+    expert = crud_expert.get(db, expert_id)
+    if not expert:
+        raise HTTPException(status_code=404, detail="专家不存在")
+    return ExpertResponse.model_validate(expert)
+
+
+@router.put(
+    "/{expert_id}",
+    response_model=ExpertResponse,
+    summary="更新专家信息",
+    description="更新指定专家的信息（需要管理员权限）"
+)
+def update_expert(
+    expert_id: int,
+    expert: ExpertUpdate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_active_user)
+):
+    if not current_user.is_platform_admin:
+        raise HTTPException(status_code=403, detail="需要平台管理员权限")
+    
+    db_expert = crud_expert.get(db, expert_id)
+    if not db_expert:
+        raise HTTPException(status_code=404, detail="专家不存在")
+    
+    updated = crud_expert.update(db, expert_id, expert)
+    return ExpertResponse.model_validate(updated)
+
+--------------------------------------------------------------------------------
+
+【文件4】app/db/models.py - Expert 数据模型
+--------------------------------------------------------------------------------
+
+class Expert(Base):
+    __tablename__ = "experts"
+    
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), unique=True, nullable=False, index=True)
+    name = Column(String(100), nullable=False)
+    title = Column(String(100), nullable=True)
+    bio = Column(Text, nullable=True)
+    specialties = Column(JSON, default=list)
+    certifications = Column(JSON, default=list)
+    
+    status = Column(String(20), default="offline", index=True)
+    is_active = Column(Boolean, default=True, index=True)
+    
+    total_sessions = Column(Integer, default=0)
+    total_tickets = Column(Integer, default=0)
+    avg_rating = Column(Float, default=0.0)
+    total_ratings = Column(Integer, default=0)
+    
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+    
+    user = relationship("User", back_populates="expert_profile")
+    assigned_tickets = relationship("Ticket", back_populates="assigned_expert")
+    live_sessions = relationship("LiveSupportSession", back_populates="expert")
+
+================================================================================
+                              文档结束
+================================================================================

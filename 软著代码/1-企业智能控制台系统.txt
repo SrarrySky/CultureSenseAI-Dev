@@ -1,0 +1,506 @@
+================================================================================
+                    CultureSenseAI 企业智能控制台系统
+                         源代码文档 V1.0
+================================================================================
+
+【软件名称】CultureSenseAI 企业智能控制台系统
+【软件简称】CultureSenseAI 控制台
+【版本号】V1.0
+
+【功能说明】
+本系统是 CultureSenseAI 平台的核心入口，为企业用户提供统一的智能决策工作台。
+系统集成数据可视化仪表盘、AI 决策参谋、ROI 投放模拟等核心功能，帮助企业用户
+快速获取业务洞察和决策支持。
+
+================================================================================
+                              源代码清单
+================================================================================
+
+【文件1】pages/CultureSenseAI.html - 主控制台页面
+--------------------------------------------------------------------------------
+
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CultureSense AI | Enterprise Console</title>
+
+  <script src="https://unpkg.com/vue@3.3.4/dist/vue.global.prod.js"></script>
+  <script src="https://unpkg.com/echarts@5.4.3/dist/echarts.min.js"></script>
+  <link href="https://unpkg.com/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet">
+  <script src="https://unpkg.com/marked@12.0.2/marked.min.js"></script>
+  <script src="https://unpkg.com/dompurify@3.0.11/dist/purify.min.js"></script>
+
+  <style>
+    :root {
+      --primary-blue: #006EFF;
+      --primary-hover: #005BCB;
+      --bg-body: #F2F3F5;
+      --bg-sidebar: #1E222D;
+      --text-main: #181818;
+      --text-sub: #5E6978;
+      --border-light: #E5E6EB;
+      --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.06);
+    }
+
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: var(--bg-body); color: var(--text-main);
+      overflow: hidden;
+    }
+    * { box-sizing: border-box; }
+
+    #app { display: flex; width: 100%; height: 100%; }
+
+    .sidebar {
+      width: 240px; background: var(--bg-sidebar); color: #fff;
+      display: flex; flex-direction: column; flex-shrink: 0;
+    }
+    .brand {
+      height: 56px; display: flex; align-items: center; padding: 0 20px;
+      font-weight: 600; font-size: 16px; background: rgba(0,0,0,0.2);
+    }
+    .menu { flex: 1; padding: 12px 0; overflow-y: auto; }
+    .menu-category {
+      padding: 16px 20px 8px; font-size: 12px; color: #8994A6;
+      font-weight: 600; text-transform: uppercase;
+    }
+    .menu-item {
+      padding: 10px 20px; cursor: pointer; display: flex; align-items: center; gap: 10px;
+      color: #C1C6C8; font-size: 13px; border-left: 3px solid transparent; transition: all 0.2s;
+    }
+    .menu-item:hover { background: rgba(255,255,255,0.08); color: #fff; }
+    .menu-item.active { background: var(--primary-blue); color: #fff; border-left-color: #fff; }
+
+    .main-wrapper { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+    .header {
+      height: 56px; background: #fff; border-bottom: 1px solid var(--border-light);
+      display: flex; align-items: center; justify-content: space-between; padding: 0 24px;
+    }
+    .content { flex: 1; overflow-y: auto; padding: 20px; }
+
+    .card {
+      background: #fff; border: 1px solid var(--border-light); border-radius: 2px;
+      padding: 20px; margin-bottom: 16px; box-shadow: var(--shadow-card);
+    }
+    .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid #F2F3F5; }
+    .card-title { font-weight: 600; font-size: 15px; color: #181818; display: flex; align-items: center; gap: 8px; border-left: 3px solid var(--primary-blue); padding-left: 10px; }
+
+    .btn {
+      padding: 0 16px; height: 32px; border-radius: 2px; border: 1px solid #DCDCDC;
+      background: #fff; cursor: pointer; font-size: 12px; display: inline-flex; align-items: center; gap: 6px;
+      transition: all 0.2s; color: #333;
+    }
+    .btn-primary { background: var(--primary-blue); color: white; border: none; }
+
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .chart-box { width: 100%; height: 320px; }
+
+    .data-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    .data-table th { text-align: left; padding: 12px 16px; background: #F7F8FA; color: #5E6978; font-weight: 600; border-bottom: 1px solid var(--border-light); }
+    .data-table td { padding: 12px 16px; border-bottom: 1px solid var(--border-light); color: #333; }
+
+    .badge { padding: 2px 8px; border-radius: 2px; font-size: 11px; font-weight: 600; }
+    .badge-red { background: #FFECEC; color: #E02020; }
+    .badge-green { background: #E8FFEA; color: #00A854; }
+    .badge-yellow { background: #FFF7E6; color: #B76E00; }
+  </style>
+</head>
+<body>
+
+<div id="app" v-cloak>
+  <div class="sidebar">
+    <div class="brand">
+      <img src="/static/images/CultureSenseAI.jpg" style="width: 24px; height: 24px; margin-right: 10px; border-radius: 50%;">
+      CultureSense
+    </div>
+    <div class="menu">
+      <div class="menu-category">Intelligence Center</div>
+      <div class="menu-item" :class="{active: currentView === 'advisor'}" @click="switchView('advisor')">
+        <i class="ri-brain-line"></i> AI 决策参谋
+      </div>
+      <div class="menu-item" :class="{active: currentView === 'dash'}" @click="switchView('dash')">
+        <i class="ri-dashboard-line"></i> 统一数据看板
+      </div>
+      <div class="menu-item" :class="{active: currentView === 'trend'}" @click="switchView('trend')">
+        <i class="ri-line-chart-line"></i> 实时趋势预测
+      </div>
+      <div class="menu-category">Risk & ROI</div>
+      <div class="menu-item" :class="{active: currentView === 'risk'}" @click="switchView('risk')">
+        <i class="ri-shield-check-line"></i> 文化风险监测
+      </div>
+      <div class="menu-item" :class="{active: currentView === 'roi'}" @click="switchView('roi')">
+        <i class="ri-money-dollar-circle-line"></i> 因果归因 ROI
+      </div>
+    </div>
+  </div>
+
+  <div class="main-wrapper">
+    <div class="header">
+      <div style="font-size: 14px; color: #666;">
+        <span style="color: #999;">控制台 /</span> {{ pageTitles[currentView] }}
+      </div>
+      <div style="display: flex; gap: 15px; align-items: center;">
+        <button class="btn btn-primary" @click="toggleServiceMenu">
+          <i class="ri-customer-service-2-fill"></i> 工单服务
+        </button>
+      </div>
+    </div>
+
+    <div class="content">
+      <!-- 统一数据看板 -->
+      <div v-show="currentView === 'dash'">
+        <div class="grid-4">
+          <div class="card">
+            <div style="color: #666; font-size: 12px;">总曝光量</div>
+            <div style="font-size: 24px; font-weight: 700; margin-top: 4px;">
+              {{ formatNumber(dashboard.total_impressions) }}
+            </div>
+            <div :style="{color: dashboard.impressions_change >= 0 ? '#00A854' : '#E02020', fontSize: '12px', marginTop: '4px'}">
+              {{ dashboard.impressions_change >= 0 ? '↑' : '↓' }} {{ Math.abs(dashboard.impressions_change) }}% WoW
+            </div>
+          </div>
+          <div class="card">
+            <div style="color: #666; font-size: 12px;">平均点击率</div>
+            <div style="font-size: 24px; font-weight: 700; margin-top: 4px;">{{ dashboard.avg_ctr }}%</div>
+            <div :style="{color: dashboard.ctr_change >= 0 ? '#00A854' : '#E02020', fontSize: '12px', marginTop: '4px'}">
+              {{ dashboard.ctr_change >= 0 ? '↑' : '↓' }} {{ Math.abs(dashboard.ctr_change) }}% WoW
+            </div>
+          </div>
+          <div class="card">
+            <div style="color: #666; font-size: 12px;">预估 GMV</div>
+            <div style="font-size: 24px; font-weight: 700; margin-top: 4px;">
+              ${{ formatNumber(dashboard.est_gmv) }}
+            </div>
+            <div :style="{color: dashboard.gmv_change >= 0 ? '#00A854' : '#E02020', fontSize: '12px', marginTop: '4px'}">
+              {{ dashboard.gmv_change >= 0 ? '↑' : '↓' }} {{ Math.abs(dashboard.gmv_change) }}% WoW
+            </div>
+          </div>
+          <div class="card">
+            <div style="color: #666; font-size: 12px;">风险拦截</div>
+            <div style="font-size: 24px; font-weight: 700; margin-top: 4px; color: #E02020;">
+              {{ dashboard.risk_intercepted }}
+            </div>
+            <div style="color: #666; font-size: 12px; margin-top: 4px;">本月拦截</div>
+          </div>
+        </div>
+
+        <div class="grid-2" style="margin-top: 16px;">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">流量趋势</div>
+            </div>
+            <div id="traffic-chart" class="chart-box"></div>
+          </div>
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">品类销售分布</div>
+            </div>
+            <div id="category-chart" class="chart-box"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- AI 决策参谋 -->
+      <div v-show="currentView === 'advisor'">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">AI 决策参谋</div>
+            <button class="btn btn-primary" @click="generateAIReport" :disabled="aiReport.loading">
+              <i class="ri-sparkling-line"></i> {{ aiReport.loading ? '分析中...' : '生成策略' }}
+            </button>
+          </div>
+          <div v-if="!aiReport.generated && !aiReport.loading" style="text-align: center; padding: 40px;">
+            <i class="ri-openai-fill" style="font-size: 48px; color: var(--primary-blue);"></i>
+            <h3 style="margin: 15px 0;">开启 AI 深度分析</h3>
+            <p style="color: #666; font-size: 13px; max-width: 500px; margin: 0 auto;">
+              系统将聚合分析趋势数据、风险库及预算配置，提供可执行的增长策略。
+            </p>
+          </div>
+          <div v-if="aiReport.loading" style="text-align: center; padding: 40px;">
+            <i class="ri-loader-4-line ri-spin" style="font-size: 48px; color: var(--primary-blue);"></i>
+            <p style="margin-top: 16px; color: #666;">AI 正在分析数据...</p>
+          </div>
+          <div v-if="aiReport.generated" class="ai-suggestion-box" v-html="aiReport.content"></div>
+        </div>
+      </div>
+
+      <!-- ROI 模拟 -->
+      <div v-show="currentView === 'roi'">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">ROI 投放模拟</div>
+          </div>
+          <div class="grid-2">
+            <div class="form-group">
+              <label>总预算 ($)</label>
+              <input type="number" class="form-input" v-model="roi.budget" @change="simulateROI">
+            </div>
+            <div class="form-group">
+              <label>TikTok 占比 (%)</label>
+              <input type="number" class="form-input" v-model="roi.tiktok" @change="simulateROI" min="0" max="100">
+            </div>
+          </div>
+          <div style="margin-top: 20px;">
+            <div style="font-size: 14px; font-weight: 600;">预估 ROAS: {{ roiResult.roas }}</div>
+            <div style="font-size: 12px; color: #666;">预估收益: ${{ formatNumber(roiResult.estimated_revenue) }}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const { createApp, ref, reactive, onMounted, computed } = Vue;
+
+createApp({
+  setup() {
+    const currentView = ref('dash');
+    const pageTitles = {
+      dash: '统一数据看板',
+      advisor: 'AI 决策参谋',
+      trend: '实时趋势预测',
+      risk: '文化风险监测',
+      roi: '因果归因 ROI'
+    };
+
+    const dashboard = reactive({
+      total_impressions: 24500000,
+      impressions_change: 12.5,
+      avg_ctr: 3.2,
+      ctr_change: -0.4,
+      est_gmv: 842000,
+      gmv_change: 8.2,
+      risk_intercepted: 15,
+      traffic_trend: [],
+      category_sales: []
+    });
+
+    const aiReport = reactive({
+      generated: false,
+      loading: false,
+      content: ''
+    });
+
+    const roi = reactive({
+      budget: 50000,
+      tiktok: 50,
+      shopee: 25,
+      lazada: 15,
+      instagram: 10
+    });
+
+    const roiResult = reactive({
+      roas: 3.2,
+      estimated_revenue: 160000
+    });
+
+    const switchView = (view) => {
+      currentView.value = view;
+    };
+
+    const formatNumber = (num) => {
+      if (num >= 1000000) return (num / 1000000).toFixed(1) + 'M';
+      if (num >= 1000) return (num / 1000).toFixed(1) + 'K';
+      return num.toString();
+    };
+
+    const generateAIReport = async () => {
+      aiReport.loading = true;
+      setTimeout(() => {
+        aiReport.content = '<h3>策略建议</h3><p>基于当前数据分析，建议优化TikTok投放策略...</p>';
+        aiReport.generated = true;
+        aiReport.loading = false;
+      }, 2000);
+    };
+
+    const simulateROI = () => {
+      const total = roi.tiktok + roi.shopee + roi.lazada + roi.instagram;
+      if (Math.abs(total - 100) > 1) return;
+      roiResult.roas = 3.2 + (roi.tiktok / 100) * 0.5;
+      roiResult.estimated_revenue = roi.budget * roiResult.roas;
+    };
+
+    onMounted(() => {
+      // 初始化图表
+    });
+
+    return {
+      currentView,
+      pageTitles,
+      dashboard,
+      aiReport,
+      roi,
+      roiResult,
+      switchView,
+      formatNumber,
+      generateAIReport,
+      simulateROI
+    };
+  }
+}).mount('#app');
+</script>
+</body>
+</html>
+
+--------------------------------------------------------------------------------
+
+【文件2】app/api/v1/endpoints/ai.py - Dashboard API 接口
+--------------------------------------------------------------------------------
+
+from fastapi import APIRouter, HTTPException, Depends, Request
+from pydantic import BaseModel
+from typing import Optional, List
+from sqlalchemy.orm import Session
+import logging
+
+from app.db.session import get_db
+from app.db.crud import crud_enterprise_dashboard
+from app.api.deps import decode_token
+
+logger = logging.getLogger(__name__)
+router = APIRouter()
+
+
+class TrafficTrendItem(BaseModel):
+    day: str
+    value: int
+
+
+class CategorySalesItem(BaseModel):
+    name: str
+    value: int
+
+
+class DashboardResponse(BaseModel):
+    total_impressions: float
+    impressions_change: float
+    avg_ctr: float
+    ctr_change: float
+    est_gmv: float
+    gmv_change: float
+    risk_intercepted: int
+    traffic_trend: List[TrafficTrendItem]
+    category_sales: List[CategorySalesItem]
+
+
+class DashboardUpdateRequest(BaseModel):
+    total_impressions: Optional[float] = None
+    impressions_change: Optional[float] = None
+    avg_ctr: Optional[float] = None
+    ctr_change: Optional[float] = None
+    est_gmv: Optional[float] = None
+    gmv_change: Optional[float] = None
+    risk_intercepted: Optional[int] = None
+    traffic_trend: Optional[List[TrafficTrendItem]] = None
+    category_sales: Optional[List[CategorySalesItem]] = None
+
+
+async def get_current_user_info(request: Request, db: Session = Depends(get_db)):
+    access_token = request.cookies.get("access_token")
+    if not access_token:
+        return None, None
+    
+    token_data = decode_token(access_token)
+    if not token_data:
+        return None, None
+    
+    return token_data.user_id, token_data.enterprise_id
+
+
+@router.get("/dashboard", response_model=DashboardResponse)
+async def get_dashboard(
+    http_request: Request,
+    db: Session = Depends(get_db)
+):
+    user_id, enterprise_id = await get_current_user_info(http_request, db)
+    
+    if not enterprise_id:
+        raise HTTPException(status_code=400, detail="用户未关联企业")
+    
+    dashboard = crud_enterprise_dashboard.get_or_create(db, enterprise_id)
+    
+    return DashboardResponse(
+        total_impressions=dashboard.total_impressions,
+        impressions_change=dashboard.impressions_change,
+        avg_ctr=dashboard.avg_ctr,
+        ctr_change=dashboard.ctr_change,
+        est_gmv=dashboard.est_gmv,
+        gmv_change=dashboard.gmv_change,
+        risk_intercepted=dashboard.risk_intercepted,
+        traffic_trend=[TrafficTrendItem(**item) for item in (dashboard.traffic_trend or [])],
+        category_sales=[CategorySalesItem(**item) for item in (dashboard.category_sales or [])]
+    )
+
+
+@router.put("/dashboard", response_model=DashboardResponse)
+async def update_dashboard(
+    request: DashboardUpdateRequest,
+    http_request: Request,
+    db: Session = Depends(get_db)
+):
+    user_id, enterprise_id = await get_current_user_info(http_request, db)
+    
+    if not enterprise_id:
+        raise HTTPException(status_code=400, detail="用户未关联企业")
+    
+    update_data = request.model_dump(exclude_unset=True)
+    
+    if request.traffic_trend:
+        update_data['traffic_trend'] = [item.model_dump() for item in request.traffic_trend]
+    if request.category_sales:
+        update_data['category_sales'] = [item.model_dump() for item in request.category_sales]
+    
+    dashboard = crud_enterprise_dashboard.update(db, enterprise_id, update_data)
+    
+    if not dashboard:
+        raise HTTPException(status_code=404, detail="Dashboard 数据不存在")
+    
+    logger.info(f"Dashboard updated for enterprise {enterprise_id}")
+    
+    return DashboardResponse(
+        total_impressions=dashboard.total_impressions,
+        impressions_change=dashboard.impressions_change,
+        avg_ctr=dashboard.avg_ctr,
+        ctr_change=dashboard.ctr_change,
+        est_gmv=dashboard.est_gmv,
+        gmv_change=dashboard.gmv_change,
+        risk_intercepted=dashboard.risk_intercepted,
+        traffic_trend=[TrafficTrendItem(**item) for item in (dashboard.traffic_trend or [])],
+        category_sales=[CategorySalesItem(**item) for item in (dashboard.category_sales or [])]
+    )
+
+--------------------------------------------------------------------------------
+
+【文件3】app/db/models.py - EnterpriseDashboard 数据模型
+--------------------------------------------------------------------------------
+
+class EnterpriseDashboard(Base):
+    __tablename__ = "enterprise_dashboards"
+    
+    id = Column(Integer, primary_key=True, index=True)
+    enterprise_id = Column(Integer, ForeignKey("enterprises.id", ondelete="CASCADE"), unique=True, index=True, nullable=False)
+    
+    total_impressions = Column(Float, default=24500000.0)
+    impressions_change = Column(Float, default=12.5)
+    avg_ctr = Column(Float, default=3.2)
+    ctr_change = Column(Float, default=-0.4)
+    est_gmv = Column(Float, default=842000.0)
+    gmv_change = Column(Float, default=8.2)
+    risk_intercepted = Column(Integer, default=15)
+    
+    traffic_trend = Column(JSON, default=list)
+    category_sales = Column(JSON, default=list)
+    
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+    
+    enterprise = relationship("Enterprise", back_populates="dashboard")
+
+================================================================================
+                              文档结束
+================================================================================
