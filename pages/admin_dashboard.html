@@ -724,8 +724,16 @@
                     </select>
                 </div>
                 <div class="form-group">
-                    <label>专长领域 *</label>
-                    <input type="text" id="expertSpecialty" required placeholder="例如：东南亚市场、跨文化营销">
+                    <label>专家姓名 *</label>
+                    <input type="text" id="expertName" required placeholder="专家真实姓名">
+                </div>
+                <div class="form-group">
+                    <label>职称 *</label>
+                    <input type="text" id="expertTitle" required placeholder="例如：高级顾问、资深专家">
+                </div>
+                <div class="form-group">
+                    <label>专业领域</label>
+                    <input type="text" id="expertSpecialties" placeholder="多个领域用逗号分隔，例如：东南亚市场,跨文化营销">
                 </div>
                 <div class="form-group">
                     <label>简介</label>
@@ -739,6 +747,10 @@
                         <option value="away">离开</option>
                         <option value="offline">离线</option>
                     </select>
+                </div>
+                <div class="form-group">
+                    <label>最大并发会话数</label>
+                    <input type="number" id="expertMaxSessions" min="1" max="20" value="5">
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn" onclick="closeExpertModal()">取消</button>
@@ -1459,15 +1471,15 @@
             tbody.innerHTML = experts.map(expert => `
                 <tr>
                     <td>${expert.id}</td>
-                    <td>${expert.user?.username || '-'}</td>
-                    <td>${expert.specialty || '-'}</td>
+                    <td>${expert.name || '-'}</td>
+                    <td>${expert.specialties && expert.specialties.length > 0 ? expert.specialties.join(', ') : '-'}</td>
                     <td>
                         <span class="badge ${getExpertStatusBadgeClass(expert.status)}">
                             ${getExpertStatusText(expert.status)}
                         </span>
                     </td>
-                    <td>${expert.rating ? expert.rating.toFixed(1) : '-'}</td>
-                    <td>${expert.assigned_enterprises_count || 0}</td>
+                    <td>${expert.avg_rating ? expert.avg_rating.toFixed(1) : '-'}</td>
+                    <td>${expert.total_tickets_resolved || 0}</td>
                     <td>${new Date(expert.created_at).toLocaleDateString('zh-CN')}</td>
                     <td>
                         <div class="action-buttons">
@@ -1502,8 +1514,9 @@
         function searchExperts() {
             const searchTerm = document.getElementById('expertSearch').value.toLowerCase();
             const filtered = allExperts.filter(expert => 
-                (expert.user?.username || '').toLowerCase().includes(searchTerm) ||
-                (expert.specialty || '').toLowerCase().includes(searchTerm)
+                (expert.name || '').toLowerCase().includes(searchTerm) ||
+                (expert.title || '').toLowerCase().includes(searchTerm) ||
+                (expert.specialties && expert.specialties.some(s => s.toLowerCase().includes(searchTerm)))
             );
             renderExperts(filtered);
         }
@@ -1524,9 +1537,12 @@
                     title.textContent = '编辑专家';
                     document.getElementById('expertId').value = expert.id;
                     document.getElementById('expertUserId').value = expert.user_id;
-                    document.getElementById('expertSpecialty').value = expert.specialty || '';
+                    document.getElementById('expertName').value = expert.name || '';
+                    document.getElementById('expertTitle').value = expert.title || '';
+                    document.getElementById('expertSpecialties').value = expert.specialties && expert.specialties.length > 0 ? expert.specialties.join(', ') : '';
                     document.getElementById('expertBio').value = expert.bio || '';
                     document.getElementById('expertStatus').value = expert.status || 'online';
+                    document.getElementById('expertMaxSessions').value = expert.max_concurrent_sessions || 5;
                 }
             } else {
                 title.textContent = '添加专家';
@@ -1554,11 +1570,18 @@
         async function handleExpertSubmit(e) {
             e.preventDefault();
             const expertId = document.getElementById('expertId').value;
+            
+            const specialtiesStr = document.getElementById('expertSpecialties').value;
+            const specialties = specialtiesStr ? specialtiesStr.split(',').map(s => s.trim()).filter(s => s) : [];
+            
             const expertData = {
                 user_id: parseInt(document.getElementById('expertUserId').value),
-                specialty: document.getElementById('expertSpecialty').value,
+                name: document.getElementById('expertName').value,
+                title: document.getElementById('expertTitle').value,
+                specialties: specialties,
                 bio: document.getElementById('expertBio').value,
-                status: document.getElementById('expertStatus').value
+                status: document.getElementById('expertStatus').value,
+                max_concurrent_sessions: parseInt(document.getElementById('expertMaxSessions').value)
             };
             
             try {

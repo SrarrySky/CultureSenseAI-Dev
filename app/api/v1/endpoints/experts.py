@@ -185,3 +185,25 @@ def update_expert(
     
     updated = crud_expert.update(db, expert_id, expert)
     return ExpertResponse.model_validate(updated)
+
+
+@router.delete(
+    "/{expert_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="删除专家",
+    description="删除指定专家（需要管理员权限）"
+)
+def delete_expert(
+    expert_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_active_user)
+):
+    if not current_user.is_platform_admin:
+        raise HTTPException(status_code=403, detail="需要平台管理员权限")
+    
+    db_expert = crud_expert.get(db, expert_id)
+    if not db_expert:
+        raise HTTPException(status_code=404, detail="专家不存在")
+    
+    crud_expert.remove(db, expert_id)
+    return None

@@ -933,6 +933,14 @@ class CRUDExpert:
         db.commit()
         db.refresh(db_expert)
         return db_expert
+    
+    def remove(self, db: Session, expert_id: int) -> bool:
+        db_expert = self.get(db, expert_id)
+        if not db_expert:
+            return False
+        db.delete(db_expert)
+        db.commit()
+        return True
 
 
 class CRUDLiveSupportSession:
