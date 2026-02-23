@@ -1479,7 +1479,7 @@
                         </span>
                     </td>
                     <td>${expert.avg_rating ? expert.avg_rating.toFixed(1) : '-'}</td>
-                    <td>${expert.total_tickets_resolved || 0}</td>
+                    <td>${expert.assigned_enterprises_count || 0}</td>
                     <td>${new Date(expert.created_at).toLocaleDateString('zh-CN')}</td>
                     <td>
                         <div class="action-buttons">

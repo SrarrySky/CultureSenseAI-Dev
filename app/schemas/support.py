@@ -60,6 +60,7 @@ class ExpertResponse(BaseModel):
     total_ratings: int
     avg_response_time_minutes: Optional[float] = None
     is_active: bool
+    assigned_enterprises_count: int = 0
     created_at: datetime
     updated_at: datetime
 

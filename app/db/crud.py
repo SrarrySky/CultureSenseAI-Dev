@@ -833,6 +833,7 @@ class CRUDExpert:
         specialty: Optional[str] = None,
         is_active: Optional[bool] = None
     ) -> List[Expert]:
+        from app.db.models import ExpertEnterprisePairing
         query = db.query(Expert)
         if status:
             query = query.filter(Expert.status == status)
@@ -840,9 +841,19 @@ class CRUDExpert:
             query = query.filter(Expert.specialties.contains([specialty]))
         if is_active is not None:
             query = query.filter(Expert.is_active == is_active)
-        return query.offset(skip).limit(limit).all()
+        experts = query.offset(skip).limit(limit).all()
+        
+        for expert in experts:
+            enterprise_count = db.query(func.count(ExpertEnterprisePairing.id)).filter(
+                ExpertEnterprisePairing.expert_id == expert.id,
+                ExpertEnterprisePairing.status == "active"
+            ).scalar() or 0
+            expert.assigned_enterprises_count = enterprise_count
+        
+        return experts
     
     def get_available(self, db: Session, specialty: Optional[str] = None) -> List[Expert]:
+        from app.db.models import ExpertEnterprisePairing
         query = db.query(Expert).filter(
             Expert.is_active == True,
             Expert.status.in_(["online", "busy"]),
@@ -850,7 +861,16 @@ class CRUDExpert:
         )
         if specialty:
             query = query.filter(Expert.specialties.contains([specialty]))
-        return query.all()
+        experts = query.all()
+        
+        for expert in experts:
+            enterprise_count = db.query(func.count(ExpertEnterprisePairing.id)).filter(
+                ExpertEnterprisePairing.expert_id == expert.id,
+                ExpertEnterprisePairing.status == "active"
+            ).scalar() or 0
+            expert.assigned_enterprises_count = enterprise_count
+        
+        return experts
     
     def create(self, db: Session, expert: ExpertCreate) -> Expert:
         db_expert = Expert(
