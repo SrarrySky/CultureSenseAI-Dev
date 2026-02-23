@@ -806,7 +806,7 @@
 
         async function loadStats() {
             try {
-                const response = await fetch('/api/v1/admin/stats');
+                const response = await fetch('/api/v1/admin/stats', { credentials: 'include' });
                 if (response.ok) {
                     const data = await response.json();
                     document.getElementById('totalUsers').textContent = data.total_users;
@@ -821,10 +821,14 @@
 
         async function loadUsers() {
             try {
-                const response = await fetch('/api/v1/admin/users');
+                const response = await fetch('/api/v1/admin/users', { credentials: 'include' });
                 if (response.ok) {
-                    allUsers = await response.json();
+                    const data = await response.json();
+                    allUsers = data.items || data;
                     renderUsers(allUsers);
+                } else {
+                    console.error('加载用户失败:', response.status);
+                    document.getElementById('usersTableBody').innerHTML = '<tr><td colspan="8" class="error-message">加载失败: ' + response.status + '</td></tr>';
                 }
             } catch (error) {
                 console.error('加载用户列表失败:', error);
@@ -930,6 +934,7 @@
                     headers: {
                         'Content-Type': 'application/json'
                     },
+                    credentials: 'include',
                     body: JSON.stringify(userData)
                 });
                 
@@ -957,7 +962,8 @@
             
             try {
                 const response = await fetch(`/api/v1/admin/users/${userId}`, {
-                    method: 'DELETE'
+                    method: 'DELETE',
+                    credentials: 'include'
                 });
                 
                 if (response.ok) {
@@ -975,9 +981,10 @@
 
         async function loadEnterprises() {
             try {
-                const response = await fetch('/api/v1/admin/enterprises');
+                const response = await fetch('/api/v1/admin/enterprises', { credentials: 'include' });
                 if (response.ok) {
-                    allEnterprises = await response.json();
+                    const data = await response.json();
+                    allEnterprises = data.items || data;
                     renderEnterprises(allEnterprises);
                 }
             } catch (error) {
@@ -1112,6 +1119,7 @@
                     headers: {
                         'Content-Type': 'application/json'
                     },
+                    credentials: 'include',
                     body: JSON.stringify(enterpriseData)
                 });
                 
@@ -1140,7 +1148,8 @@
             
             try {
                 const response = await fetch(`/api/v1/admin/enterprises/${enterpriseId}`, {
-                    method: 'DELETE'
+                    method: 'DELETE',
+                    credentials: 'include'
                 });
                 
                 if (response.ok) {
@@ -1339,9 +1348,10 @@
         
         async function loadExperts() {
             try {
-                const response = await fetch('/api/v1/experts');
+                const response = await fetch('/api/v1/experts', { credentials: 'include' });
                 if (response.ok) {
-                    allExperts = await response.json();
+                    const data = await response.json();
+                    allExperts = data.items || data;
                     renderExperts(allExperts);
                 }
             } catch (error) {
@@ -1471,6 +1481,7 @@
                     headers: {
                         'Content-Type': 'application/json'
                     },
+                    credentials: 'include',
                     body: JSON.stringify(expertData)
                 });
                 
@@ -1497,7 +1508,8 @@
             
             try {
                 const response = await fetch(`/api/v1/experts/${expertId}`, {
-                    method: 'DELETE'
+                    method: 'DELETE',
+                    credentials: 'include'
                 });
                 
                 if (response.ok) {
@@ -1516,9 +1528,10 @@
         
         async function loadPairings() {
             try {
-                const response = await fetch('/api/v1/expert-enterprise-pairings');
+                const response = await fetch('/api/v1/expert-enterprise-pairings', { credentials: 'include' });
                 if (response.ok) {
-                    allPairings = await response.json();
+                    const data = await response.json();
+                    allPairings = data.items || data;
                     renderPairings(allPairings);
                 }
             } catch (error) {
@@ -1632,6 +1645,7 @@
                     headers: {
                         'Content-Type': 'application/json'
                     },
+                    credentials: 'include',
                     body: JSON.stringify(pairingData)
                 });
                 
@@ -1659,7 +1673,8 @@
             
             try {
                 const response = await fetch(`/api/v1/expert-enterprise-pairings/${pairingId}`, {
-                    method: 'DELETE'
+                    method: 'DELETE',
+                    credentials: 'include'
                 });
                 
                 if (response.ok) {
