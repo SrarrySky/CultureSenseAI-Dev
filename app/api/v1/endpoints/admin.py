@@ -1,6 +1,8 @@
 from fastapi import APIRouter, Depends, HTTPException, status, Query
 from sqlalchemy.orm import Session
+from sqlalchemy import func
 from typing import List, Optional
+from datetime import datetime, timedelta
 from app.db.session import get_db
 from app.db.models import User, Enterprise
 from app.db.crud import crud_user, crud_enterprise, crud_audit_log
@@ -8,7 +10,6 @@ from app.schemas.user import UserCreate, UserUpdate, UserResponse, UserListRespo
 from app.schemas.enterprise import EnterpriseCreate, EnterpriseUpdate, EnterpriseResponse, EnterpriseListResponse, EnterpriseStats
 from app.api.admin_deps import get_current_platform_admin_user
 from app.api.deps import create_access_token
-from datetime import timedelta
 from app.core.config import settings
 
 router = APIRouter()
@@ -257,6 +258,85 @@ def get_stats(
         "active_enterprises": enterprise_stats["active"],
         "enterprise_by_industry": enterprise_stats["by_industry"],
         "enterprise_by_scale": enterprise_stats["by_scale"]
+    }
+
+@router.get("/chart-data")
+def get_chart_data(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_platform_admin_user)
+):
+    now = datetime.utcnow()
+    
+    enterprise_growth = []
+    for i in range(6):
+        month_start = now - timedelta(days=(5-i) * 30)
+        month_end = month_start + timedelta(days=30)
+        count = db.query(func.count(Enterprise.id)).filter(
+            Enterprise.created_at >= month_start,
+            Enterprise.created_at < month_end,
+            Enterprise.is_deleted == False
+        ).scalar()
+        enterprise_growth.append(count or 0)
+    
+    months = []
+    for i in range(5, -1, -1):
+        month_date = now - timedelta(days=i * 30)
+        months.append(month_date.strftime("%m月"))
+    
+    admin_count = db.query(func.count(User.id)).filter(
+        User.is_admin == True,
+        User.is_deleted == False
+    ).scalar()
+    
+    normal_user_count = db.query(func.count(User.id)).filter(
+        User.is_admin == False,
+        User.is_platform_admin == False,
+        User.is_deleted == False
+    ).scalar()
+    
+    platform_admin_count = db.query(func.count(User.id)).filter(
+        User.is_platform_admin == True,
+        User.is_deleted == False
+    ).scalar()
+    
+    user_distribution = [
+        {"value": admin_count or 0, "name": "企业管理员"},
+        {"value": normal_user_count or 0, "name": "普通用户"},
+        {"value": platform_admin_count or 0, "name": "平台管理员"}
+    ]
+    
+    industry_stats = db.query(
+        Enterprise.industry,
+        func.count(Enterprise.id)
+    ).filter(
+        Enterprise.is_deleted == False
+    ).group_by(Enterprise.industry).all()
+    
+    industry_distribution = [
+        {"value": count, "name": industry or "未知"}
+        for industry, count in industry_stats
+    ]
+    
+    scale_stats = db.query(
+        Enterprise.scale,
+        func.count(Enterprise.id)
+    ).filter(
+        Enterprise.is_deleted == False
+    ).group_by(Enterprise.scale).all()
+    
+    scale_distribution = [
+        {"value": count, "name": scale or "未知"}
+        for scale, count in scale_stats
+    ]
+    
+    return {
+        "enterprise_growth": {
+            "months": months,
+            "data": enterprise_growth
+        },
+        "user_distribution": user_distribution,
+        "industry_distribution": industry_distribution,
+        "scale_distribution": scale_distribution
     }
 
 @router.post("/init-platform-admin")

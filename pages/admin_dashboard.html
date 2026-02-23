@@ -1174,8 +1174,25 @@
             }, 3000);
         }
 
-        function initCharts() {
-            // 企业增长趋势图
+        let chartInstances = {};
+
+        async function initCharts() {
+            try {
+                const response = await fetch('/api/v1/admin/chart-data', { credentials: 'include' });
+                if (!response.ok) {
+                    console.error('获取图表数据失败');
+                    initChartsWithDefaultData();
+                    return;
+                }
+                const chartData = await response.json();
+                initChartsWithData(chartData);
+            } catch (error) {
+                console.error('加载图表数据失败:', error);
+                initChartsWithDefaultData();
+            }
+        }
+
+        function initChartsWithData(data) {
             const enterpriseGrowthChart = echarts.init(document.getElementById('chart-enterprise-growth'));
             const enterpriseGrowthOption = {
                 tooltip: {
@@ -1186,13 +1203,13 @@
                 },
                 xAxis: {
                     type: 'category',
-                    data: ['1月', '2月', '3月', '4月', '5月', '6月']
+                    data: data.enterprise_growth.months
                 },
                 yAxis: {
                     type: 'value'
                 },
                 series: [{
-                    data: [12, 20, 35, 45, 60, 75],
+                    data: data.enterprise_growth.data,
                     type: 'line',
                     smooth: true,
                     lineStyle: {
@@ -1207,8 +1224,8 @@
                 }]
             };
             enterpriseGrowthChart.setOption(enterpriseGrowthOption);
+            chartInstances.enterpriseGrowth = enterpriseGrowthChart;
 
-            // 用户分布饼图
             const userDistributionChart = echarts.init(document.getElementById('chart-user-distribution'));
             const userDistributionOption = {
                 tooltip: {
@@ -1222,10 +1239,7 @@
                     name: '用户类型',
                     type: 'pie',
                     radius: '60%',
-                    data: [
-                        { value: 30, name: '管理员' },
-                        { value: 120, name: '普通用户' }
-                    ],
+                    data: data.user_distribution,
                     emphasis: {
                         itemStyle: {
                             shadowBlur: 10,
@@ -1236,8 +1250,8 @@
                 }]
             };
             userDistributionChart.setOption(userDistributionOption);
+            chartInstances.userDistribution = userDistributionChart;
 
-            // 企业行业分布
             const industryDistributionChart = echarts.init(document.getElementById('chart-industry-distribution'));
             const industryDistributionOption = {
                 tooltip: {
@@ -1251,13 +1265,7 @@
                     name: '行业分布',
                     type: 'pie',
                     radius: '60%',
-                    data: [
-                        { value: 25, name: '科技' },
-                        { value: 20, name: '金融' },
-                        { value: 15, name: '教育' },
-                        { value: 12, name: '医疗' },
-                        { value: 28, name: '其他' }
-                    ],
+                    data: data.industry_distribution,
                     emphasis: {
                         itemStyle: {
                             shadowBlur: 10,
@@ -1268,9 +1276,11 @@
                 }]
             };
             industryDistributionChart.setOption(industryDistributionOption);
+            chartInstances.industryDistribution = industryDistributionChart;
 
-            // 企业规模分布
             const scaleDistributionChart = echarts.init(document.getElementById('chart-scale-distribution'));
+            const scaleLabels = data.scale_distribution.map(item => item.name);
+            const scaleValues = data.scale_distribution.map(item => item.value);
             const scaleDistributionOption = {
                 tooltip: {
                     trigger: 'axis',
@@ -1280,13 +1290,13 @@
                 },
                 xAxis: {
                     type: 'category',
-                    data: ['1-10人', '11-50人', '51-200人', '201-500人', '500人以上']
+                    data: scaleLabels
                 },
                 yAxis: {
                     type: 'value'
                 },
                 series: [{
-                    data: [30, 25, 15, 8, 5],
+                    data: scaleValues,
                     type: 'bar',
                     itemStyle: {
                         color: '#006EFF'
@@ -1294,8 +1304,8 @@
                 }]
             };
             scaleDistributionChart.setOption(scaleDistributionOption);
+            chartInstances.scaleDistribution = scaleDistributionChart;
 
-            // 平台运营数据
             const platformMetricsChart = echarts.init(document.getElementById('chart-platform-metrics'));
             const platformMetricsOption = {
                 tooltip: {
@@ -1306,14 +1316,14 @@
                 },
                 xAxis: {
                     type: 'category',
-                    data: ['1月', '2月', '3月', '4月', '5月', '6月']
+                    data: data.enterprise_growth.months
                 },
                 yAxis: {
                     type: 'value'
                 },
                 series: [
                     {
-                        data: [120, 200, 350, 450, 600, 750],
+                        data: data.user_distribution.reduce((sum, item) => sum + item.value, 0),
                         type: 'line',
                         name: '用户数',
                         smooth: true,
@@ -1322,7 +1332,7 @@
                         }
                     },
                     {
-                        data: [12, 20, 35, 45, 60, 75],
+                        data: data.enterprise_growth.data,
                         type: 'line',
                         name: '企业数',
                         smooth: true,
@@ -1333,8 +1343,79 @@
                 ]
             };
             platformMetricsChart.setOption(platformMetricsOption);
+            chartInstances.platformMetrics = platformMetricsChart;
 
-            // 响应式处理
+            window.addEventListener('resize', function() {
+                Object.values(chartInstances).forEach(chart => chart.resize());
+            });
+        }
+
+        function initChartsWithDefaultData() {
+            const enterpriseGrowthChart = echarts.init(document.getElementById('chart-enterprise-growth'));
+            const enterpriseGrowthOption = {
+                tooltip: { trigger: 'axis' },
+                legend: { data: ['企业数量'] },
+                xAxis: { type: 'category', data: ['1月', '2月', '3月', '4月', '5月', '6月'] },
+                yAxis: { type: 'value' },
+                series: [{
+                    data: [0, 0, 0, 0, 0, 0],
+                    type: 'line',
+                    smooth: true,
+                    lineStyle: { color: '#006EFF' },
+                    areaStyle: {
+                        color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                            { offset: 0, color: 'rgba(0, 110, 255, 0.3)' },
+                            { offset: 1, color: 'rgba(0, 110, 255, 0.1)' }
+                        ])
+                    }
+                }]
+            };
+            enterpriseGrowthChart.setOption(enterpriseGrowthOption);
+
+            const userDistributionChart = echarts.init(document.getElementById('chart-user-distribution'));
+            userDistributionChart.setOption({
+                tooltip: { trigger: 'item' },
+                legend: { orient: 'vertical', left: 'left' },
+                series: [{
+                    name: '用户类型',
+                    type: 'pie',
+                    radius: '60%',
+                    data: [{ value: 0, name: '暂无数据' }]
+                }]
+            });
+
+            const industryDistributionChart = echarts.init(document.getElementById('chart-industry-distribution'));
+            industryDistributionChart.setOption({
+                tooltip: { trigger: 'item' },
+                legend: { orient: 'vertical', left: 'left' },
+                series: [{
+                    name: '行业分布',
+                    type: 'pie',
+                    radius: '60%',
+                    data: [{ value: 0, name: '暂无数据' }]
+                }]
+            });
+
+            const scaleDistributionChart = echarts.init(document.getElementById('chart-scale-distribution'));
+            scaleDistributionChart.setOption({
+                tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
+                xAxis: { type: 'category', data: ['暂无数据'] },
+                yAxis: { type: 'value' },
+                series: [{ data: [0], type: 'bar', itemStyle: { color: '#006EFF' } }]
+            });
+
+            const platformMetricsChart = echarts.init(document.getElementById('chart-platform-metrics'));
+            platformMetricsChart.setOption({
+                tooltip: { trigger: 'axis' },
+                legend: { data: ['用户数', '企业数'] },
+                xAxis: { type: 'category', data: ['1月', '2月', '3月', '4月', '5月', '6月'] },
+                yAxis: { type: 'value' },
+                series: [
+                    { data: [0, 0, 0, 0, 0, 0], type: 'line', name: '用户数', smooth: true, lineStyle: { color: '#006EFF' } },
+                    { data: [0, 0, 0, 0, 0, 0], type: 'line', name: '企业数', smooth: true, lineStyle: { color: '#00A854' } }
+                ]
+            });
+
             window.addEventListener('resize', function() {
                 enterpriseGrowthChart.resize();
                 userDistributionChart.resize();
