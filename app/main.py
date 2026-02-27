@@ -446,6 +446,45 @@ def expert_logout():
     response.delete_cookie(key="username")
     return response
 
+@app.get("/live-support", response_class=HTMLResponse)
+def live_support_page(request: Request, db: Session = Depends(get_db)):
+    access_token = request.cookies.get("access_token")
+    if not access_token:
+        return RedirectResponse(url="/login", status_code=status.HTTP_302_FOUND)
+    
+    token_data = decode_token(access_token)
+    if not token_data:
+        response = RedirectResponse(url="/login", status_code=status.HTTP_302_FOUND)
+        response.delete_cookie(key="access_token")
+        response.delete_cookie(key="username")
+        return response
+    
+    try:
+        html_path = os.path.join(settings.HTML_DIR, "live-support.html")
+        with open(html_path, "r", encoding="utf-8") as f:
+            html_content = f.read()
+        return html_content
+    except FileNotFoundError:
+        logger.error("live-support.html file not found")
+        return """
+        <!DOCTYPE html>
+        <html lang="zh-CN">
+        <head>
+            <meta charset="UTF-8" />
+            <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+            <title>实时支持 | CultureSense AI</title>
+        </head>
+        <body>
+            <div style="text-align: center; padding: 100px;">
+                <h1>实时支持</h1>
+                <p>CultureSense AI 实时在线客服系统</p>
+                <p style="color: #999;">live-support.html file not found.</p>
+                <p><a href="/">返回首页</a></p>
+            </div>
+        </body>
+        </html>
+        """
+
 @app.get("/admin", response_class=HTMLResponse)
 def admin_page(request: Request, db: Session = Depends(get_db)):
     access_token = request.cookies.get("access_token")

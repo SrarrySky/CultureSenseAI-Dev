@@ -734,15 +734,15 @@ createApp({
     };
 
     const goToChat = (sessionId) => {
-      window.location.href = `/pages/live-support.html?session=${sessionId}`;
+      window.location.href = `/live-support?session=${sessionId}`;
     };
 
     const viewSessionHistory = (session) => {
-      window.location.href = `/pages/live-support.html?session=${session.id}&view=history`;
+      window.location.href = `/live-support?session=${session.id}&view=history`;
     };
 
     const viewTicket = (ticket) => {
-      window.location.href = `/pages/tickets.html?id=${ticket.id}`;
+      window.location.href = `/tickets?id=${ticket.id}`;
     };
 
     const updateTicketStatus = async (ticketId, status) => {
@@ -816,8 +816,8 @@ createApp({
       return `${m}分${s}秒`;
     };
 
-    const goToTickets = () => window.location.href = '/pages/tickets.html';
-    const goToDashboard = () => window.location.href = '/pages/CultureSenseAI.html';
+    const goToTickets = () => window.location.href = '/tickets';
+    const goToDashboard = () => window.location.href = '/';
 
     watch(currentView, (v) => {
       if (v === 'waiting') loadWaitingSessions();
