@@ -46,7 +46,7 @@ class Settings(BaseSettings):
     LOG_FILE_MAX_BYTES: int = 10 * 1024 * 1024
     LOG_FILE_BACKUP_COUNT: int = 7
     
-    ZHIPU_API_KEY: Optional[str] = None
+    ZHIPU_API_KEY: Optional[str] = "5605e4f604e241259847219fed8cde44.0IVGzGZgvlBQ8STC"
     ZHIPU_API_URL: str = "https://open.bigmodel.cn/api/paas/v4/chat/completions"
     
     class Config:

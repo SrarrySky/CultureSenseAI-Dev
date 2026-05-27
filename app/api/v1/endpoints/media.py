@@ -212,7 +212,8 @@ async def analyze_video(
         api_response: ZhipuApiResponse = await zhipu_service.analyze_video_content(
             video_url=video_url,
             file_type=file_type,
-            file_size=file_size_mb
+            file_size=file_size_mb,
+            file_path=file_path
         )
         
         result = api_response.content

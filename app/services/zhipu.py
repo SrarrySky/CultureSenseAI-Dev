@@ -1,5 +1,6 @@
 import httpx
 import logging
+import os
 from typing import Optional, Dict, Any, List
 from dataclasses import dataclass
 from app.core.config import settings
@@ -21,7 +22,7 @@ class ZhipuAIService:
     
     RISK_MODEL = "glm-4.6v-flash"
     TREND_MODEL = "glm-4.5"
-    VIDEO_MODEL = "glm-4.1v-thinking"
+    VIDEO_MODEL = "glm-4v-plus-0111"
     
     RISK_PROMPT_TEMPLATE = """你是一位专业的跨文化营销顾问，专门负责检测营销素材中的文化风险。请对以下素材进行详细分析，重点关注东南亚市场（印尼、马来西亚、泰国、越南、菲律宾等）的文化禁忌和敏感性问题。
 
@@ -434,16 +435,35 @@ class ZhipuAIService:
     async def analyze_video_content(
         video_url: str,
         file_type: str,
-        file_size: float
+        file_size: float,
+        file_path: Optional[str] = None
     ) -> ZhipuApiResponse:
         if not settings.ZHIPU_API_KEY:
             raise ValueError("智谱API Key未配置")
+
+        import base64
+        actual_url = video_url
+        if file_path and os.path.exists(file_path):
+            if file_size > 50:
+                logger.warning(f"视频文件过大 ({file_size:.1f}MB)，超过50MB可能会超时")
+            with open(file_path, "rb") as f:
+                video_data = f.read()
+            video_b64 = base64.b64encode(video_data).decode("utf-8")
+            mime_map = {
+                "video/mp4": "video/mp4",
+                "video/quicktime": "video/quicktime",
+                "video/x-msvideo": "video/x-msvideo",
+                "video/webm": "video/webm",
+            }
+            mime = mime_map.get(file_type, "video/mp4")
+            actual_url = f"data:{mime};base64,{video_b64}"
+            logger.info(f"已将视频文件转为 base64 data URI，原始大小: {file_size:.1f}MB，编码后: {len(video_b64)/1024/1024:.1f}MB")
 
         content = [
             {
                 "type": "video_url",
                 "video_url": {
-                    "url": video_url
+                    "url": actual_url
                 }
             },
             {
