@@ -534,18 +534,8 @@ class ZhipuAIService:
 
     @staticmethod
     def _get_default_trend_data() -> List[Dict[str, Any]]:
-        return [
-            {"name": "Watery Sunscreen", "country": "Thailand", "platform": "TikTok", "vol": "2.4M", "days": 14, "tags": "SPF50+, Rainy Season"},
-            {"name": "Glass Skin Serum", "country": "Vietnam", "platform": "Shopee", "vol": "1.8M", "days": 21, "tags": "Niacinamide, Glow"},
-            {"name": "Halal Lip Tint", "country": "Indonesia", "platform": "TikTok", "vol": "3.2M", "days": 5, "tags": "Wudhu-friendly"},
-            {"name": "Tone-up Cream", "country": "Philippines", "platform": "Lazada", "vol": "950K", "days": 9, "tags": "Whitening"},
-            {"name": "Mugwort Mask", "country": "Malaysia", "platform": "TikTok", "vol": "1.1M", "days": 8, "tags": "Acne"},
-            {"name": "Retinol Night", "country": "Thailand", "platform": "Shopee", "vol": "800K", "days": 25, "tags": "Anti-aging"},
-            {"name": "Cushion Matte", "country": "Indonesia", "platform": "TikTok", "vol": "2.1M", "days": 3, "tags": "Coverage"},
-            {"name": "Vitamin C Serum", "country": "Singapore", "platform": "Shopee", "vol": "1.5M", "days": 12, "tags": "Brightening"},
-            {"name": "Brow Pomade", "country": "Vietnam", "platform": "Lazada", "vol": "680K", "days": 18, "tags": "Eyebrow"},
-            {"name": "Aloe Vera Gel", "country": "Malaysia", "platform": "Shopee", "vol": "920K", "days": 30, "tags": "Soothing"},
-        ]
+        from app.services.trend_mock import get_static_fallback_trends
+        return get_static_fallback_trends(10)
 
 
 zhipu_service = ZhipuAIService()

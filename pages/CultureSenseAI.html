@@ -691,25 +691,34 @@
 
               <button class="btn btn-primary" @click="regenerateData" :disabled="trendDataLoading">
                 <span v-if="trendDataLoading"><i class="ri-loader-4-line ri-spin"></i> 加载中...</span>
-                <span v-else>刷新数据</span>
+                <span v-else><i class="ri-refresh-line"></i> 刷新数据</span>
               </button>
             </div>
 
-            <div class="hint" style="margin: 0 0 12px 0;">
-                  点击表格右侧 <strong>Generate</strong> 将通过 <strong>CultureSense AI</strong> 生成「本地化营销素材脚本」。
-              <span style="color:#999;">（注意：将 API Key 放在前端存在泄露风险，生产环境建议走服务端代理。）</span>
+            <div class="hint" style="margin: 0 0 12px 0; display:flex; flex-wrap:wrap; gap:12px; align-items:center;">
+              <span>点击表格右侧 <strong>Generate</strong> 将通过 <strong>CultureSense AI</strong> 生成「本地化营销素材脚本」。</span>
+              <span v-if="trendMeta.refreshed_at" style="color:#6B7280; font-size:12px;">
+                数据源: <strong>{{ trendMeta.sourceLabel }}</strong>
+                · 更新于 {{ trendMeta.refreshedAtLocal }}
+                · 池内 {{ trendMeta.poolSize }} 条趋势
+                <span v-if="trendMeta.topMarket"> · 热点市场 {{ trendMeta.topMarket }}</span>
+              </span>
             </div>
 
             <div style="overflow-x: auto;">
               <table class="data-table">
-                <thead><tr><th>Rank</th><th>Keyword</th><th>Region</th><th>Platform</th><th>Vol.</th><th>Time</th><th>Action</th></tr></thead>
+                <thead><tr><th>Rank</th><th>Keyword</th><th>Region</th><th>Platform</th><th>Vol.</th><th>Relevance</th><th>Time</th><th>Action</th></tr></thead>
                 <tbody>
-                  <tr v-for="(item, idx) in trendData" :key="idx">
+                  <tr v-for="(item, idx) in trendData" :key="item.name + '-' + idx">
                     <td><strong>{{ idx + 1 }}</strong></td>
-                    <td>{{ item.name }}<br><span style="color:#999; font-size:11px;">{{ item.tags }}</span></td>
+                    <td>{{ item.name }}<br>
+                      <span style="color:#999; font-size:11px;">{{ item.tags }}</span>
+                      <span v-if="item.category" style="color:#006EFF; font-size:10px; margin-left:4px;">{{ item.category }}</span>
+                    </td>
                     <td>{{ item.country }}</td>
                     <td>{{ item.platform }}</td>
-                    <td>{{ item.vol }}</td>
+                    <td>{{ item.vol }}<br><span v-if="item.growth_rate" style="font-size:11px;" :style="{color: item.growth_rate.startsWith('+') && parseInt(item.growth_rate) >= 15 ? '#00A854' : '#999'}">{{ item.growth_rate }}</span></td>
+                    <td><span class="badge" :class="item.score >= 90 ? 'badge-red' : (item.score >= 80 ? 'badge-yellow' : 'badge-green')">{{ item.score || '-' }}</span></td>
                     <td><span :class="item.days <= 7 ? 'badge badge-red' : 'badge badge-green'">{{ item.days }} Days</span></td>
                     <td>
                       <button class="btn-text"
@@ -964,13 +973,13 @@
       return new Promise(resolve => setTimeout(resolve, 2000));
     },
 
-    async fetchTrendData() {
+    async fetchTrendData(refresh = true) {
       try {
-        const response = await fetch(`${this.baseUrl}/trend/fetch`, {
+        const qs = refresh ? `?refresh=true&limit=15&_t=${Date.now()}` : '?refresh=false&limit=15';
+        const response = await fetch(`${this.baseUrl}/trend/fetch${qs}`, {
           method: 'GET',
-          headers: {
-            'Content-Type': 'application/json'
-          }
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include'
         });
 
         if (!response.ok) {
@@ -978,9 +987,7 @@
           throw new Error(errData.detail || `API调用失败: ${response.status}`);
         }
 
-        const data = await response.json();
-        return data.data;
-
+        return await response.json();
       } catch (err) {
         console.error('趋势数据获取失败:', err);
         throw err;
@@ -1215,23 +1222,18 @@
           initCharts();
         };
 
-        const trendData = ref([
-          { name: "Watery Sunscreen", country: "Thailand", platform: "TikTok", vol: "2.4M", days: 14, score: 95, tags: "SPF50+, Rainy Season" },
-          { name: "Glass Skin Serum", country: "Vietnam", platform: "Shopee", vol: "1.8M", days: 21, score: 88, tags: "Niacinamide, Glow" },
-          { name: "Halal Lip Tint", country: "Indonesia", platform: "TikTok", vol: "3.2M", days: 5, score: 98, tags: "Wudhu-friendly" },
-          { name: "Tone-up Cream", country: "Philippines", platform: "Lazada", vol: "950K", days: 9, score: 82, tags: "Whitening" },
-          { name: "Mugwort Mask", country: "Malaysia", platform: "TikTok", vol: "1.1M", days: 8, score: 90, tags: "Acne" },
-          { name: "Retinol Night", country: "Thailand", platform: "Shopee", vol: "800K", days: 25, score: 75, tags: "Anti-aging" },
-          { name: "Cushion Matte", country: "Indonesia", platform: "TikTok", vol: "2.1M", days: 3, score: 92, tags: "Coverage" },
-          { name: "Rice Water", country: "Vietnam", platform: "TikTok", vol: "1.5M", days: 12, score: 85, tags: "Hair Growth" },
-          { name: "Snail Mucin", country: "Philippines", platform: "Shopee", vol: "700K", days: 30, score: 60, tags: "Hydration" },
-          { name: "Brow Soap", country: "Thailand", platform: "Instagram", vol: "600K", days: 7, score: 70, tags: "Styling" },
-          { name: "Underarm Cream", country: "Indonesia", platform: "Shopee", vol: "2.8M", days: 2, score: 96, tags: "Brightening" },
-          { name: "Double Cleansing", country: "Malaysia", platform: "TikTok", vol: "1.2M", days: 18, score: 84, tags: "Balm" },
-          { name: "Vitamin C", country: "Vietnam", platform: "Lazada", vol: "900K", days: 15, score: 78, tags: "Dark Spots" },
-          { name: "Fake Freckles", country: "Thailand", platform: "TikTok", vol: "500K", days: 6, score: 65, tags: "Makeup" },
-          { name: "Clay Stick", country: "Indonesia", platform: "TikTok", vol: "3.5M", days: 4, score: 99, tags: "Pore" }
-        ]);
+        const trendData = ref([]);
+        const trendMeta = reactive({
+          source: '',
+          sourceLabel: '',
+          refreshed_at: '',
+          refreshedAtLocal: '',
+          poolSize: 0,
+          topMarket: '',
+          hottestPlatform: '',
+          tagCloud: [],
+          radarAvg: null,
+        });
 
         const roi = reactive({ budget: 50000, tiktok: 60, shopee: 20, lazada: 10, instagram: 10 });
         const roiLoading = ref(false);
@@ -1511,15 +1513,36 @@
 
         const trendDataLoading = ref(false);
 
+        const applyTrendPayload = (payload) => {
+          if (payload?.data?.length) {
+            trendData.value = payload.data;
+          }
+          const meta = payload?.meta || {};
+          const sourceMap = {
+            mock_simulation: '本地模拟引擎',
+            mock_fallback: '模拟回退',
+            web_search: '智谱联网搜索',
+          };
+          trendMeta.source = payload?.source || meta.source || '';
+          trendMeta.sourceLabel = sourceMap[trendMeta.source] || trendMeta.source || '未知';
+          trendMeta.refreshed_at = meta.refreshed_at || '';
+          trendMeta.refreshedAtLocal = meta.refreshed_at
+            ? new Date(meta.refreshed_at).toLocaleString('zh-CN')
+            : new Date().toLocaleString('zh-CN');
+          trendMeta.poolSize = meta.total_pool_size || 0;
+          trendMeta.topMarket = meta.market_summary?.top_market || '';
+          trendMeta.hottestPlatform = meta.market_summary?.hottest_platform || '';
+          trendMeta.tagCloud = meta.tag_cloud || [];
+          trendMeta.radarAvg = meta.radar_avg || null;
+        };
+
         const regenerateData = async () => {
           trendDataLoading.value = true;
           try {
-            const data = await API_ADAPTER.fetchTrendData();
-            if (data && data.length > 0) {
-              trendData.value = data.map((item, idx) => ({
-                ...item,
-                score: Math.floor(Math.random() * 30) + 70
-              }));
+            const payload = await API_ADAPTER.fetchTrendData(true);
+            applyTrendPayload(payload);
+            if (currentView.value === 'trend') {
+              nextTick(initCharts);
             }
           } catch (err) {
             console.error('刷新趋势数据失败:', err);
@@ -1651,22 +1674,55 @@
               series: [{ type:'pie', radius:['40%','70%'], data: categoryData }]
             });
           } else if (currentView.value === 'trend') {
+            const radar = trendMeta.radarAvg || { heat: 85, growth: 72, conversion: 78, competition: 55, risk: 35 };
             charts['c3'] = echarts.init(document.getElementById('chart-trend-radar'));
             charts['c3'].setOption({
-              radar: { indicator: [{name:'热度',max:100},{name:'增长',max:100},{name:'转化',max:100},{name:'竞争',max:100},{name:'风险',max:100}] },
-              series: [{ type:'radar', data:[{ value:[95,80,90,60,30], name:'Formula Score', itemStyle:{ color:'#006EFF' } }] }]
+              tooltip: {},
+              radar: {
+                indicator: [
+                  { name: '热度', max: 100 },
+                  { name: '增长', max: 100 },
+                  { name: '转化', max: 100 },
+                  { name: '竞争', max: 100 },
+                  { name: '风险', max: 100 },
+                ],
+              },
+              series: [{
+                type: 'radar',
+                data: [{
+                  value: [radar.heat, radar.growth, radar.conversion, radar.competition, radar.risk],
+                  name: 'Formula Score',
+                  itemStyle: { color: '#006EFF' },
+                  areaStyle: { opacity: 0.15 },
+                }],
+              }],
             });
+
+            const cloudNodes = (trendMeta.tagCloud || []).slice(0, 12).map((tag, idx) => ({
+              name: tag.name,
+              value: tag.value,
+              symbolSize: Math.min(56, 22 + tag.value * 8 + (12 - idx)),
+              itemStyle: { color: ['#006EFF', '#00A854', '#F59E0B', '#8B5CF6', '#EC4899'][idx % 5] },
+            }));
+            if (!cloudNodes.length && trendData.value.length) {
+              trendData.value.forEach((item, idx) => {
+                (item.tags || '').split(',').slice(0, 2).forEach((tag) => {
+                  const name = tag.trim();
+                  if (name) cloudNodes.push({ name, value: 1, symbolSize: 28 + (idx % 5) * 4, itemStyle: { color: '#006EFF' } });
+                });
+              });
+            }
+
             charts['c4'] = echarts.init(document.getElementById('chart-trend-cloud'));
             charts['c4'].setOption({
               series: [{
-                type:'graph', layout:'force',
-                data:[
-                  {name:'SPF50', value:30, symbolSize:50, itemStyle:{color:'#006EFF'}},
-                  {name:'Glow', value:20, symbolSize:40, itemStyle:{color:'#00A854'}},
-                  {name:'Cheap', value:15, symbolSize:30, itemStyle:{color:'#F59E0B'}}
-                ],
-                force:{ repulsion: 100 }
-              }]
+                type: 'graph',
+                layout: 'force',
+                roam: true,
+                label: { show: true, fontSize: 11 },
+                data: cloudNodes.length ? cloudNodes : [{ name: 'SPF50', value: 3, symbolSize: 40, itemStyle: { color: '#006EFF' } }],
+                force: { repulsion: 120, edgeLength: 40 },
+              }],
             });
           } else if (currentView.value === 'roi') {
             charts['c6'] = echarts.init(document.getElementById('chart-roi-bar'));
@@ -1685,18 +1741,26 @@
           }
         };
 
-        watch(currentView, () => nextTick(initCharts));
+        watch(currentView, (view) => {
+          nextTick(() => {
+            initCharts();
+            if (view === 'trend' && !trendData.value.length && !trendDataLoading.value) {
+              regenerateData();
+            }
+          });
+        });
         onMounted(() => {
           initCharts();
           window.addEventListener('resize', () => { for (let k in charts) charts[k].resize(); });
           
           isAdmin.value = window.isAdmin || false;
           fetchDashboardData();
+          regenerateData();
         });
 
         return {
           currentView, pageTitles, switchView,
-          trendData, trendDataLoading, dashboardData, formatNumber, formatCurrency, fetchDashboardData, refreshDashboard,
+          trendData, trendDataLoading, trendMeta, dashboardData, formatNumber, formatCurrency, fetchDashboardData, refreshDashboard,
           roi, riskLogs, computedROAS, computedRevenue, totalPercentage, normalizePlatformPercentages, fetchROIData, roiLoading, roiData,
           aiReport, generateAIReport,
           triggerRealUpload, handleFileChange, fileInput,

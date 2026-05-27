@@ -1,12 +1,14 @@
 import time
 import json
-from fastapi import APIRouter, HTTPException, Depends, Request
+from fastapi import APIRouter, HTTPException, Depends, Request, Query
 from pydantic import BaseModel
 from typing import Optional, List
 from sqlalchemy.orm import Session
 import logging
 
 from app.services.zhipu import zhipu_service, ZhipuApiResponse
+from app.services.trend_mock import generate_mock_trends
+from app.core.config import settings
 from app.db.session import get_db
 from app.db.crud import crud_zhipu_api_log, crud_user, crud_enterprise_dashboard
 from app.api.deps import decode_token
@@ -323,18 +325,61 @@ class TrendDataItem(BaseModel):
     vol: str
     days: int
     tags: str
+    score: Optional[int] = None
+    category: Optional[str] = None
+    season: Optional[str] = None
+    growth_rate: Optional[str] = None
+    trend_direction: Optional[str] = None
+    competition: Optional[str] = None
+    radar: Optional[dict] = None
+
+
+class TrendMarketSummary(BaseModel):
+    top_market: str = ""
+    hottest_platform: str = ""
+    dominant_category: str = ""
+    avg_score: float = 0.0
+    surging_count: int = 0
+
+
+class TrendMeta(BaseModel):
+    source: str
+    refreshed_at: str
+    batch_seed: Optional[int] = None
+    total_pool_size: Optional[int] = None
+    market_summary: Optional[TrendMarketSummary] = None
+    distribution: Optional[dict] = None
+    tag_cloud: Optional[List[dict]] = None
+    radar_avg: Optional[dict] = None
 
 
 class TrendDataResponse(BaseModel):
     data: List[TrendDataItem]
     source: str = "web_search"
     request_id: Optional[str] = None
+    meta: Optional[TrendMeta] = None
+
+
+def _build_trend_response(
+    items: List[dict],
+    source: str,
+    request_id: Optional[str] = None,
+    meta: Optional[dict] = None,
+) -> TrendDataResponse:
+    return TrendDataResponse(
+        data=[TrendDataItem(**item) for item in items],
+        source=source,
+        request_id=request_id,
+        meta=TrendMeta(**meta) if meta else None,
+    )
 
 
 @router.get("/trend/fetch", response_model=TrendDataResponse)
 async def fetch_trend_data(
     http_request: Request,
-    db: Session = Depends(get_db)
+    refresh: bool = True,
+    limit: Optional[int] = None,
+    db: Session = Depends(get_db),
 ):
     user_id, enterprise_id = await get_current_user_info(http_request, db)
     ip_address, user_agent = get_client_info(http_request)
@@ -347,29 +392,42 @@ async def fetch_trend_data(
     completion_tokens = None
     total_tokens = None
     request_id = None
-    
+    batch_size = limit or settings.TREND_MOCK_BATCH_SIZE
+    mode = (settings.TREND_DATA_MODE or "mock").lower()
+
     try:
-        logger.info("Fetching trend data with web search")
-        
-        api_response: ZhipuApiResponse = await zhipu_service.fetch_trend_data_with_web_search()
-        
-        trend_data = api_response.content
-        prompt_tokens = api_response.prompt_tokens
-        completion_tokens = api_response.completion_tokens
-        total_tokens = api_response.total_tokens
-        request_id = api_response.request_id
-        
-        response_content = json.dumps(trend_data, ensure_ascii=False)
-        logger.info(f"Trend data fetched: {len(trend_data)} items")
-        
-        items = [TrendDataItem(**item) for item in trend_data]
-        
-        return TrendDataResponse(
-            data=items,
-            source="web_search",
-            request_id=request_id
-        )
-        
+        # mock 模式：每次 refresh 重新采样 + 热度抖动
+        if mode == "mock":
+            seed = int(time.time()) if refresh else None
+            mock_result = generate_mock_trends(
+                count=batch_size,
+                seed=seed,
+                enterprise_id=enterprise_id,
+            )
+            trend_data = mock_result["data"]
+            response_content = json.dumps(mock_result, ensure_ascii=False)
+            logger.info(f"Mock trend data generated: {len(trend_data)} items (seed={mock_result['meta']['batch_seed']})")
+            return _build_trend_response(
+                trend_data,
+                source="mock_simulation",
+                meta=mock_result["meta"],
+            )
+
+        # live / auto：尝试智谱联网搜索
+        if mode in {"live", "auto"}:
+            logger.info("Fetching trend data with web search")
+            api_response: ZhipuApiResponse = await zhipu_service.fetch_trend_data_with_web_search()
+            trend_data = api_response.content
+            prompt_tokens = api_response.prompt_tokens
+            completion_tokens = api_response.completion_tokens
+            total_tokens = api_response.total_tokens
+            request_id = api_response.request_id
+            response_content = json.dumps(trend_data, ensure_ascii=False)
+            logger.info(f"Trend data fetched: {len(trend_data)} items")
+            return _build_trend_response(trend_data, source="web_search", request_id=request_id)
+
+        raise ValueError(f"未知的 TREND_DATA_MODE: {mode}")
+
     except ValueError as e:
         status = "error"
         error_message = str(e)
@@ -379,6 +437,19 @@ async def fetch_trend_data(
         status = "error"
         error_message = str(e)
         logger.error(f"Trend fetch failed: {str(e)}")
+
+        # auto 模式失败时回退 mock，保证 refresh 可用
+        if mode == "auto":
+            mock_result = generate_mock_trends(count=batch_size, enterprise_id=enterprise_id)
+            trend_data = mock_result["data"]
+            response_content = json.dumps(mock_result, ensure_ascii=False)
+            logger.warning("Trend fetch failed, fallback to mock simulation")
+            return _build_trend_response(
+                trend_data,
+                source="mock_fallback",
+                meta=mock_result["meta"],
+            )
+
         raise HTTPException(status_code=500, detail=f"获取趋势数据失败: {str(e)}")
     finally:
         duration_ms = int((time.time() - start_time) * 1000)

@@ -48,6 +48,10 @@ class Settings(BaseSettings):
     
     ZHIPU_API_KEY: Optional[str] = "5605e4f604e241259847219fed8cde44.0IVGzGZgvlBQ8STC"
     ZHIPU_API_URL: str = "https://open.bigmodel.cn/api/paas/v4/chat/completions"
+
+    # 趋势预测数据源: mock=本地模拟 | auto=优先智谱失败回退mock | live=仅智谱
+    TREND_DATA_MODE: str = "mock"
+    TREND_MOCK_BATCH_SIZE: int = 15
     
     class Config:
         env_file = ".env"
