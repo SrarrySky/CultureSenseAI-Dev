@@ -904,6 +904,11 @@
             <div style="background: #F7F8FA; padding: 15px; border-radius: 4px;">
               <div>预测 ROAS: <strong style="color: var(--primary-blue);">{{ computedROAS }}</strong></div>
               <div>预估营收: <strong>${{ computedRevenue }}</strong></div>
+              <div v-if="roiData" style="margin-top: 8px; font-size: 13px; color: #666;">
+                <div>预估订单: <strong>{{ roiData.estimated_orders?.toLocaleString() }}</strong></div>
+                <div>平均 CPA: <strong>${{ roiData.avg_cpa?.toFixed(2) }}</strong></div>
+                <div>模型置信度: <strong>{{ (roiData.confidence_score * 100).toFixed(0) }}%</strong></div>
+              </div>
               <div style="margin-top: 10px;">
                 <button class="btn btn-primary" @click="fetchROIData" :disabled="roiLoading">
                   {{ roiLoading ? '计算中...' : '重新计算 ROI' }}
@@ -919,6 +924,12 @@
         <div class="card">
           <div class="card-title">多触点归因路径</div>
           <div id="chart-roi-sankey" class="chart-box"></div>
+        </div>
+        <div class="card" v-if="roiData && roiData.recommendations && roiData.recommendations.length">
+          <div class="card-title">优化建议</div>
+          <ul style="margin: 0; padding-left: 20px; color: #444; line-height: 1.8;">
+            <li v-for="(rec, idx) in roiData.recommendations" :key="idx">{{ rec }}</li>
+          </ul>
         </div>
       </div>
 
@@ -1324,7 +1335,91 @@
           if (roi.lazada > 15) base += 0.2;
           return base.toFixed(2);
         });
-        const computedRevenue = computed(() => (roi.budget * parseFloat(computedROAS.value)).toLocaleString());
+        const computedRevenue = computed(() => {
+          if (roiData.value && roiData.value.estimated_revenue) {
+            return roiData.value.estimated_revenue.toLocaleString(undefined, { maximumFractionDigits: 0 });
+          }
+          return (roi.budget * parseFloat(computedROAS.value)).toLocaleString();
+        });
+
+        const updateRoiCharts = () => {
+          if (currentView.value !== 'roi') return;
+          const data = roiData.value;
+          const barEl = document.getElementById('chart-roi-bar');
+          const sankeyEl = document.getElementById('chart-roi-sankey');
+          if (!barEl || !sankeyEl) return;
+
+          if (!charts['c6']) charts['c6'] = echarts.init(barEl);
+          if (!charts['c7']) charts['c7'] = echarts.init(sankeyEl);
+
+          if (!data || !data.platforms || !data.platforms.length) {
+            charts['c6'].setOption({
+              xAxis: { type: 'category', data: ['Control', 'Test'] },
+              yAxis: { type: 'value' },
+              series: [{ type: 'bar', data: [2.5, 3.8], itemStyle: { color: '#006EFF' } }]
+            });
+            charts['c7'].setOption({
+              series: {
+                type: 'sankey', layout: 'none',
+                data: [{ name: 'TikTok' }, { name: 'Shopee' }, { name: 'Buy' }, { name: 'Leave' }],
+                links: [
+                  { source: 'TikTok', target: 'Buy', value: 50 },
+                  { source: 'Shopee', target: 'Buy', value: 30 },
+                  { source: 'TikTok', target: 'Leave', value: 50 }
+                ]
+              }
+            });
+            return;
+          }
+
+          const platforms = data.platforms;
+          const names = platforms.map(p => p.platform);
+          const colors = ['#000000', '#EE4D2D', '#0F146D', '#dc2743'];
+
+          charts['c6'].setOption({
+            tooltip: { trigger: 'axis' },
+            legend: { data: ['ROAS', '效率分'] },
+            xAxis: { type: 'category', data: names },
+            yAxis: [
+              { type: 'value', name: 'ROAS', min: 0 },
+              { type: 'value', name: '效率', min: 0, max: 110 }
+            ],
+            series: [
+              {
+                type: 'bar', name: 'ROAS',
+                data: platforms.map((p, i) => ({ value: p.roas, itemStyle: { color: colors[i] || '#006EFF' } }))
+              },
+              {
+                type: 'line', name: '效率分', yAxisIndex: 1, smooth: true,
+                data: platforms.map(p => p.efficiency_score || 80),
+                itemStyle: { color: '#006EFF' }
+              }
+            ]
+          }, true);
+
+          const sankeyNodes = [{ name: '总预算' }];
+          const sankeyLinks = [];
+          platforms.forEach(p => {
+            sankeyNodes.push({ name: p.platform });
+            sankeyLinks.push({ source: '总预算', target: p.platform, value: Math.max(p.budget_allocation, 1) });
+          });
+          sankeyNodes.push({ name: '预估营收' });
+          platforms.forEach(p => {
+            sankeyLinks.push({ source: p.platform, target: '预估营收', value: Math.max(p.estimated_revenue, 1) });
+          });
+
+          charts['c7'].setOption({
+            tooltip: { trigger: 'item' },
+            series: {
+              type: 'sankey',
+              layout: 'none',
+              emphasis: { focus: 'adjacency' },
+              lineStyle: { color: 'gradient', curveness: 0.5 },
+              data: sankeyNodes,
+              links: sankeyLinks
+            }
+          }, true);
+        };
 
         const fetchROIData = async () => {
           roiLoading.value = true;
@@ -1342,9 +1437,10 @@
                 instagram: roi.instagram
               })
             });
-            
+
             if (response.ok) {
               roiData.value = await response.json();
+              nextTick(() => updateRoiCharts());
             }
           } catch (error) {
             console.error('ROI计算失败:', error);
@@ -1725,19 +1821,7 @@
               }],
             });
           } else if (currentView.value === 'roi') {
-            charts['c6'] = echarts.init(document.getElementById('chart-roi-bar'));
-            charts['c6'].setOption({
-              xAxis: { type:'category', data:['Control','Test'] }, yAxis: { type:'value' },
-              series: [{ type:'bar', data:[2.5,3.8], itemStyle:{ color:'#006EFF' } }]
-            });
-            charts['c7'] = echarts.init(document.getElementById('chart-roi-sankey'));
-            charts['c7'].setOption({
-              series: {
-                type:'sankey', layout:'none',
-                data:[{name:'TikTok'},{name:'Shopee'},{name:'Buy'},{name:'Leave'}],
-                links:[{source:'TikTok',target:'Buy',value:50},{source:'Shopee',target:'Buy',value:30},{source:'TikTok',target:'Leave',value:50}]
-              }
-            });
+            updateRoiCharts();
           }
         };
 
@@ -1746,6 +1830,9 @@
             initCharts();
             if (view === 'trend' && !trendData.value.length && !trendDataLoading.value) {
               regenerateData();
+            }
+            if (view === 'roi' && !roiData.value && !roiLoading.value) {
+              fetchROIData();
             }
           });
         });
